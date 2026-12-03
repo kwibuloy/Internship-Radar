@@ -1,0 +1,23 @@
+# Decisions
+
+- 2026-11-27: Built as a Next.js site on Vercel, because the user asked for "a website" and their portfolio already lives on Vercel.
+- 2026-11-27: Free sources only (public company-board APIs, Kalibrr, Workable, Himalayas, Remotive, Jobicy, Remote OK), because the user wants zero cost.
+- 2026-11-27: Results stored as JSON in a private Vercel Blob store instead of a database: one snapshot plus imports is all the app needs, and it's free.
+- 2026-11-27: Daily run uses a Vercel Schedule with a `path` target + `CRON_SECRET` (22:00 UTC = 6 AM PH), to avoid guessing Next's build-output function path for a private `function` target.
+- 2026-11-27: AI review uses a free Google AI Studio key, not Vercel AI Gateway, because the Gateway requires a card on file. Reviews are cached per job so each listing costs one call.
+- 2026-11-27: Location rules split jobs into "summer-manila" (onsite/hybrid Metro Manila) and "remote-now"; onsite roles that start before summer go to "other" instead of being dropped.
+- 2026-11-27: Credibility loosened at the user's request: severe flags (fees, IDs before interview, MLM/forex) mark "Be careful"; minor flags only count at 3+.
+- 2026-11-27: JobStreet, Prosple, LinkedIn and Indeed are added through a browser bookmarklet (`/import`) rather than server scraping, because they block bots and server-side access was denied.
+- 2026-11-27: Workday companies are grouped by server and run sequentially, because parallel requests hit HTTP 429.
+- 2026-11-27: Middle East exclusion checks company HQ and job location only, after it wrongly dropped remote jobs open to "all of Asia".
+- 2026-11-27: Jobs seen on several boards are deduped by normalized company + title, with official sources winning.
+- 2026-12-03: Added CLAUDE.md, PROGRESS.md, this file and project skills as the lean AI-context setup.
+- 2026-12-03: Tests use Node's built-in `node:test` (no new dependency; Node strips TS types). They cover the filter rules and import-card parsing, where past bugs were.
+- 2026-12-03: ESLint allows `any` only in `src/lib/sources/` (raw third-party JSON); everywhere else lint must pass.
+- 2026-12-03: A PostToolUse hook runs lint + type check + tests after each .ts/.tsx edit; it calls node directly (no shell) so file paths can't inject commands.
+- 2026-12-03: Work is committed in small steps on `dev`; GitHub `main` receives one commit per day, re-dated to that day, via `npm run publish:next` (user wants daily activity). Today's work was re-split into ~21 commits and main was rewound to the initial commit. No Claude co-author lines.
+- 2026-12-03: AI/dev terms match whole words; description-only AI words cap at "some AI" so company boilerplate can't make a role "strongly AI".
+- 2026-12-03: Board sync needs no key: /api/import accepts requests whose Origin is Prosple/JobStreet/LinkedIn/Indeed and whose links point back to that board. Prosple is read from its embedded page data (structured), not the rendered cards.
+- 2026-12-03: Gamified bento iOS redesign; application tracking (stages, weekly goal, streak, badges) stays in localStorage for now.
+- 2026-12-03: Infra review: one Vercel function + JSON in private Blob is the right size for one user and ~1–2k listings/day. No database, queues or workflows until a run nears the 300s limit or tracking must sync across devices.
+- 2026-12-03: Home page data is cached with a tag and revalidated by the routes that write, instead of reading Blob on every visit. /api/search has a 10-minute cooldown instead of a login.

@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Internship Radar
 
-## Getting Started
+A personal internship finder for AI and development roles. It runs on Vercel at https://internship-radar-henna.vercel.app.
 
-First, run the development server:
+- **Summer 2027:** onsite or hybrid roles in Metro Manila (your OJT needs 300+ hours and a school MOA).
+- **Before summer:** remote roles only, open to applicants in the Philippines.
+- Middle Eastern companies and locations are excluded.
+- Every listing gets a fit score (0–100, AI/ML first, then development) and a credibility check (fees, chat-app recruiting, MLM wording, free-email recruiters, no company profile, and so on).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## How it runs
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Automatically:** once a day at 6:00 AM Philippine time (the `daily-internship-search` schedule in `vercel.json`).
+- **On demand:** the **Run search now** button on the site.
+- **From your PC:** `npm run search` (add `-- --no-ai` to skip AI). Add `--env-file=.env.local` to the node command to save to the live store.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Sources (all free)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Source | What it covers |
+|---|---|
+| Kalibrr | Philippine job board (public search JSON) |
+| Company career sites | Citi, P&G, Chevron, Manulife, Sun Life, Shell, Deutsche Bank, Mastercard, Salesforce, HP, DXC (Workday); Ninja Van, Tala (Lever); Xendit, HelloFresh, Cloudflare, Databricks, Anthropic, Scale AI, Adyen, Elastic, Canonical, GitLab (Greenhouse); Airwallex, OpenAI, Cohere, Notion, Mollie (Ashby); Canva (SmartRecruiters) |
+| Himalayas, Remotive, Jobicy, Remote OK | Remote internships (each card links back to the original posting, as their APIs require) |
+| Hand-checked watchlist | Programs that open later (Thinking Machines, Stratpoint, Accenture, DEVCON, Cisco) |
 
-## Learn More
+JobStreet, LinkedIn, Indeed and Prosple are not included: they block automated access or forbid it in their terms.
 
-To learn more about Next.js, take a look at the following resources:
+## Turn on the free AI review (recommended)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The AI pass reads each posting, writes a two-line summary, re-scores fit, and drops fakes the keyword rules miss. Each listing is reviewed once and the result is cached.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Get a free API key at https://aistudio.google.com/apikey (no card needed).
+2. Add it to Vercel and redeploy:
+   ```
+   vercel env add GOOGLE_GENERATIVE_AI_API_KEY production
+   vercel deploy --prod
+   ```
 
-## Deploy on Vercel
+Optional: set `AI_MODEL` to choose a model (default `gemini-flash-latest`). Vercel AI Gateway also works (`AI_GATEWAY=1`), but Vercel asks for a card on file first.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Customize
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/profile.ts`: your skills, preferred and excluded countries, Metro Manila cities.
+- `src/lib/companies.ts`: companies checked directly. Add one by its board slug.
+- `src/lib/watchlist.ts`: programs to keep an eye on.
+- `src/lib/curated.ts`: hand-added postings.
+- Optional `SEARCH_KEY` env var: requires a key for the **Run search now** button.
+
+Saved/applied/hidden marks are stored in your browser only.
