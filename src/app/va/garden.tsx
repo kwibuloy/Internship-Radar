@@ -8,6 +8,7 @@ import { useNow } from "@/lib/useNow.ts";
 import { parseStatuses, setStatus, type StatusKind } from "@/lib/progress.ts";
 import { DOG, CLOUD, HEART, PixelEdge, SPARKLE, Sprite, Tree } from "./pixel.tsx";
 import JobCard, { KINDS, pay } from "./job-card.tsx";
+import TalkingDog from "./talking-dog.tsx";
 import JobSheet from "./job-sheet.tsx";
 
 type Tab = "all" | VaKind | "saved";
@@ -185,35 +186,23 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
 
         <div className="relative z-10 mx-auto max-w-3xl px-5 pb-40 pt-10 text-center sm:pb-48 sm:pt-14">
           <h1 className="font-display text-[44px] font-bold leading-[1.02] text-[var(--ink)] sm:text-[68px]">
-            I found you
+            Hi love,
             <br />
-            <span className="text-[var(--hot)]">some jobs.</span>
+            <span className="text-[var(--hot)]">para sa’yo ’to.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-[17px] text-[var(--label-2)]">I made this so you don’t have to dig through job sites. Everything here is remote, pays, and is open to people in the Philippines. I look for new ones every day.</p>
+          <p className="mx-auto mt-4 max-w-md text-[17px] text-[var(--label-2)]">
+            Ginawa ko ’to para ’di ka na mapagod kakahanap ng work. Lahat ng jobs dito remote, may sweldo, at pasok sa’yo. Kusa nang nag-a-update
+            ’tong website ng mga bagong job postings, kaya balik-balikan mo lang ha.
+          </p>
 
-          <div className="relative mx-auto mt-6 w-fit">
-            <span className="hop block" aria-hidden>
-              <Sprite {...DOG} px={6} />
-            </span>
-            <span className="px px-soft absolute -right-16 -top-6 flex items-center px-2 py-1.5" aria-hidden>
-              <span className="bob block">
-                <Sprite {...HEART} px={2} />
-              </span>
-            </span>
-            <span className="float-up absolute -left-6 top-4" aria-hidden>
-              <Sprite {...HEART} px={2} />
-            </span>
-            <span className="float-up absolute -right-4 top-10" style={{ animationDelay: "1.6s" }} aria-hidden>
-              <Sprite {...HEART} px={2} />
-            </span>
-          </div>
+          <TalkingDog />
 
           <form
             onSubmit={(e) => {
               e.preventDefault();
               goTo("all");
             }}
-            className="px mx-auto mt-6 flex max-w-xl items-center gap-2 p-2 pl-4"
+            className="px mx-auto mt-10 flex max-w-xl items-center gap-2 p-2 pl-4"
           >
             <input
               value={q}
@@ -225,7 +214,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
             <button className="px-btn hot h-10 px-5 text-[16px]">Search</button>
           </form>
           <p className="mt-3 font-display text-[15px] text-[var(--label-2)]">
-            {counts.all.toLocaleString()} jobs waiting for you
+            {counts.all.toLocaleString()} jobs ang naghihintay sa’yo
             <span className="blink">_</span>
           </p>
         </div>

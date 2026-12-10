@@ -35,27 +35,28 @@ export function Sprite({ rows, palette, px = 4, className, label }: { rows: stri
 }
 
 
-// The mascot: an original pixel puppy with floppy ears and a pink collar.
+// The mascot: an original pixel Shih Tzu (gold and white, long fur, topknot with a pink bow).
 export const DOG = {
   rows: [
-    "....oooooooo....",
-    "..oowwwwwwwwoo..",
-    ".obbowwwwwwobbo.",
-    "obbbowwwwwwobbbo",
-    "obbbwwwwwwwwbbbo",
-    "obbbweewwweewbbo",
-    "obbbwehwwwehwbbo",
-    ".obbwwwnnwwwbbo.",
-    "..obkwwnnwwkbo..",
-    "...owwwmmwwwo...",
-    "....owwppwwo....",
-    "....oyyyyyyo....",
-    "...owwwwwwwwo...",
-    "..owwwwwwwwwwo..",
-    "..owwowwwwowwo..",
-    "..ooo.oooo.ooo..",
+    ".......pp.pp......",
+    "......opPpPpo.....",
+    ".......oggo.......",
+    ".....oogwwgoo.....",
+    "...oogwwwwwwgoo...",
+    "..ogggwwwwwwgggo..",
+    "oggGweewwwweewGggo",
+    "oggGwehwwwwehwGggo",
+    "oggGwwwwnnwwwwGggo",
+    "ogGGwkwwttwwkwGGgo",
+    "ogGGwwwwwwwwwwGGgo",
+    ".oGGswwwwwwwwsGGo.",
+    ".oGGgswwwwwwsgGGo.",
+    "..oGgswwwwwwsgGo..",
+    "...owwwwwwwwwwo...",
+    "...owwsowwowswo...",
+    "...oooo.oo.oooo...",
   ],
-  palette: { o: "#6b3426", w: "#fff6ec", b: "#c98a5a", e: "#2a120c", h: "#ffffff", n: "#2a120c", m: "#ecd2bc", k: "#ffb3c6", p: "#ff7aa2", y: "#ec4f8c" },
+  palette: { o: "#7a4a2a", w: "#fffaf3", s: "#efe1d0", g: "#e8b56e", G: "#c98a45", p: "#ff6f9c", P: "#ffc2d6", e: "#2a120c", h: "#ffffff", n: "#2a120c", k: "#ffb3c6", t: "#ff7aa2" },
 };
 
 export const HEART = {
