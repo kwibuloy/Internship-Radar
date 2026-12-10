@@ -24,21 +24,21 @@ const DEV_TITLE = /\b(ai|ml|machine learning|data|software|developer|dev|enginee
 const TECH_TITLE =
   /\b(ai|a\.i\.|ml|machine learning|data|software|developer|dev|engineer(ing)?|programmer|programming|full[- ]?stack|back[- ]?end|front[- ]?end|web|mobile|app|devops|cloud|it|ict|information technology|cyber\w*|security|qa|test(ing|er)?|automation|computer|tech\w*|analytics|llm|genai|nlp|vision|robotics|system(s)?|sysadmin|infrastructure|sre|platform|database|product engineer|network(ing)?|ux|ui)\b/i;
 
-const EXCLUDED = new RegExp(`\\b(${profile.excludedCountries.join("|")})\\b`, "i");
-const PH_OK = /philippin|\bph\b|asia|apac|\bsea\b|southeast|anywhere|worldwide|global|international|gmt\+8|utc\+8|all countries/i;
+export const EXCLUDED = new RegExp(`\\b(${profile.excludedCountries.join("|")})\\b`, "i");
+export const PH_OK = /philippin|\bph\b|asia|apac|\bsea\b|southeast|anywhere|worldwide|global|international|gmt\+8|utc\+8|all countries/i;
 // "Must be authorized to work in the US", "US citizens only", "must reside in Canada"…
-const WORK_AUTH_RE =
+export const WORK_AUTH_RE =
   /(authori[sz]ed to work in|eligib\w* to work in|work authori[sz]ation (in|for)|must (reside|be located|be based|live) in|citizens? only|citizenship required|security clearance)(.{0,80})/i;
 
 // Severe signs mark a listing as "Be careful" on their own. Minor ones are only shown as notes
 // unless three or more pile up, because plenty of small real companies trip one of them.
-const SEVERE_FLAGS: [RegExp, string][] = [
+export const SEVERE_FLAGS: [RegExp, string][] = [
   [/(training|registration|processing|placement|application|onboarding|starter kit)\s+fee/i, "Asks for a fee"],
   [/\b(pay|deposit|send)\b.{0,40}\b(fee|deposit|payment)\b.{0,30}\b(before|to start|to join|upfront)/i, "Asks you to pay before starting"],
   [/(bank account|card number|sss|tin|passport|valid id).{0,60}(before|prior to).{0,20}(interview|offer|hiring)/i, "Asks for IDs or bank details before an interview"],
   [/\b(forex|binary option|trading signals?|mlm|network marketing|direct selling|be your own boss|unlimited (income|earning)|passive income)\b/i, "Forex/MLM-style wording"],
 ];
-const MINOR_FLAGS: [RegExp, string][] = [
+export const MINOR_FLAGS: [RegExp, string][] = [
   [/telegram|whats\s?app|viber|wechat|signal app/i, "Mentions contact via a chat app"],
   [/commission[- ]only|no basic pay/i, "Commission-only pay"],
   [/@(gmail|yahoo|outlook|hotmail|ymail)\.com/i, "Uses a free email address for applications"],
@@ -62,7 +62,7 @@ function isInternship(j: RawJob) {
 
 // A remote job is open to the Philippines when its restriction list is empty, says "Remote" and nothing else,
 // or names the Philippines/Asia/worldwide. "Remote - US" or "Remote (Canada)" is not.
-function remoteOpenToPH(restrictions: string) {
+export function remoteOpenToPH(restrictions: string) {
   const rest = restrictions.replace(/\b(remote|telecommute|work from home|wfh|fully|hybrid)\b/gi, "").replace(/[^a-z]+/gi, "");
   return !rest || PH_OK.test(restrictions);
 }

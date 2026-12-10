@@ -4,6 +4,8 @@ import { fetchHimalayas, fetchRemotive, fetchJobicy, fetchRemoteOk } from "./sou
 import { fetchAts } from "./sources/ats.ts";
 import { fetchWorkable } from "./sources/workable.ts";
 import { evaluate } from "./filter.ts";
+import { evaluateVa, isVaRole } from "./va.ts";
+import { fetchVaHimalayas, fetchVaWorkable, fetchVaKalibrr, fetchVaRemotive, fetchWeWorkRemotely } from "./sources/vaSources.ts";
 import { aiReview } from "./aiReview.ts";
 import { curatedJobs } from "./curated.ts";
 import { loadSnapshot, saveSnapshot, loadImported } from "./store.ts";
@@ -12,12 +14,17 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // Same job, different board: "Citibank Philippines" vs "Citi", "Procter & Gamble Philippines" vs "Procter & Gamble".
 const ALIASES: Record<string, string> = { citibank: "citi", pg: "procter", "p g": "procter", jpmorgan: "jpmorgan", "j p": "jpmorgan" };
-function dedupeKey(company: string, title: string) {
+function dedupeKey(company: string, title: string, url = "") {
+  // OnlineJobs.ph hides employer names, so many different "Virtual Assistant" posts share a title: key those by link.
+  if (/onlinejobs\.ph/i.test(url)) return url;
   let c = norm(company).replace(/\b(philippines|phils?|ph|inc|corp|corporation|holdings|ltd|limited|co|company|group|the|global|services)\b/g, " ").replace(/\s+/g, " ").trim();
   c = ALIASES[c] ?? ALIASES[c.split(" ")[0]] ?? c.split(" ")[0] ?? c;
   const t = norm(title).replace(/\b(start asap|asap|remote|hybrid|onsite)\b/g, " ").replace(/\s+/g, " ").trim().slice(0, 45);
   return `${c}|${t}`;
 }
+
+// VA titles go through the VA rules (remote, paid, any start date); everything else through the internship rules.
+const judge = (r: RawJob, now: Date) => (isVaRole(r) ? evaluateVa(r, now) : evaluate(r, now));
 
 export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}): Promise<Snapshot> {
   const now = new Date();
@@ -48,11 +55,17 @@ export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}):
     track("Remotive (remote)", fetchRemotive),
     track("Jobicy (remote)", fetchJobicy),
     track("Remote OK (remote)", fetchRemoteOk),
+    // Remote VA jobs for the /va section
+    track("VA · Himalayas", fetchVaHimalayas),
+    track("VA · Workable", fetchVaWorkable),
+    track("VA · Kalibrr", fetchVaKalibrr),
+    track("VA · Remotive", fetchVaRemotive),
+    track("VA · We Work Remotely", fetchWeWorkRemotely),
   ]);
   const imported = await loadImported();
   const now0 = Date.now();
   const freshImports = imported.filter((j) => !j.deadline || new Date(j.deadline).getTime() >= now0);
-  sourceStats.push({ source: "Browser imports (Prosple, JobStreet…)", fetched: freshImports.length, ok: true });
+  sourceStats.push({ source: "Browser imports (Prosple, JobStreet, OnlineJobs…)", fetched: freshImports.length, ok: true });
   const rank = { official: 0, "verified-board": 1, board: 2 } as const;
   const raw: RawJob[] = [...curatedJobs(), ...results.flat(), ...freshImports].sort((a, b) => rank[a.sourceTrust] - rank[b.sourceTrust]);
 
@@ -80,10 +93,10 @@ export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}):
   const kept: Job[] = [];
   const dedupe = new Set<string>();
   for (const r of raw) {
-    const key = dedupeKey(r.company, r.title);
+    const key = dedupeKey(r.company, r.title, r.url);
     if (dedupe.has(key)) continue;
     dedupe.add(key);
-    const e = evaluate(r, now);
+    const e = judge(r, now);
     if ("rejected" in e) {
       rejected++;
       const reason = e.rejected.startsWith("Remote but only for") ? "Remote but not open to the Philippines" : e.rejected;
@@ -98,8 +111,9 @@ export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}):
   let aiReviewed = 0;
   let aiCache = prev?.aiCache ?? {};
   if (opts.useAi !== false) {
-    const r = await aiReview(kept, aiCache);
-    jobs = r.jobs.sort((a, b) => b.score - a.score);
+    // The AI review is tuned to the internship search; VA jobs keep their pay-and-trust ranking.
+    const r = await aiReview(kept.filter((j) => j.track !== "va"), aiCache);
+    jobs = [...r.jobs, ...kept.filter((j) => j.track === "va")].sort((a, b) => b.score - a.score);
     aiReviewed = r.reviewed;
     aiCache = r.cache;
     rejected += r.dropped.length;
@@ -118,22 +132,23 @@ export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}):
 export async function addToSnapshot(raw: RawJob[]): Promise<{ added: number; rejected: number }> {
   const now = new Date();
   const snap = (await loadSnapshot()) ?? { generatedAt: now.toISOString(), jobs: [], sourceStats: [], rejected: 0, aiReviewed: 0 };
-  const keys = new Set(snap.jobs.map((j) => dedupeKey(j.company, j.title)));
+  const keys = new Set(snap.jobs.map((j) => dedupeKey(j.company, j.title, j.url)));
   const ids = new Set(snap.jobs.map((j) => j.id));
   let rejected = 0;
   const fresh: Job[] = [];
   for (const r of raw) {
-    const key = dedupeKey(r.company, r.title);
+    const key = dedupeKey(r.company, r.title, r.url);
     if (ids.has(r.id) || keys.has(key)) continue;
     keys.add(key);
-    const e = evaluate(r, now);
+    const e = judge(r, now);
     if ("rejected" in e) {
       rejected++;
       continue;
     }
     fresh.push({ ...e, firstSeen: now.toISOString() });
   }
-  const r = await aiReview(fresh, snap.aiCache ?? {});
+  const r = await aiReview(fresh.filter((j) => j.track !== "va"), snap.aiCache ?? {});
+  r.jobs.push(...fresh.filter((j) => j.track === "va"));
   snap.jobs = [...snap.jobs, ...r.jobs].sort((a, b) => b.score - a.score);
   snap.aiCache = { ...(snap.aiCache ?? {}), ...r.cache };
   snap.rejected += rejected + r.dropped.length;

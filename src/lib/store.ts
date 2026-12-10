@@ -5,19 +5,25 @@ import type { ImportedJob } from "./sources/imported.ts";
 // locally it falls back to the data/ folder.
 const blobOn = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 
+// Blob reads right after a write can briefly fail or come back cut off, so a read is retried before giving up.
+// This matters because the home page caches whatever it reads for up to a day.
 async function readJson<T>(name: string): Promise<T | null> {
-  try {
-    if (blobOn()) {
-      const { get } = await import("@vercel/blob");
-      const res = await get(`internship-radar/${name}`, { access: "private", useCache: false });
-      if (!res) return null;
-      return JSON.parse(await new Response(res.stream).text());
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      if (blobOn()) {
+        const { get } = await import("@vercel/blob");
+        const res = await get(`internship-radar/${name}`, { access: "private", useCache: false });
+        if (!res) return null; // the file doesn't exist yet
+        return JSON.parse(await new Response(res.stream).text());
+      }
+      const fs = await import("node:fs/promises");
+      return JSON.parse(await fs.readFile(`${process.cwd()}/data/${name}`, "utf8"));
+    } catch {
+      if (!blobOn()) return null;
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
     }
-    const fs = await import("node:fs/promises");
-    return JSON.parse(await fs.readFile(`${process.cwd()}/data/${name}`, "utf8"));
-  } catch {
-    return null;
   }
+  return null;
 }
 
 async function writeJson(name: string, value: unknown): Promise<void> {

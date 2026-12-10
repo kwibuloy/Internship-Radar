@@ -28,9 +28,19 @@ export type RawJob = {
   description: string; // plain text
   employmentType?: string;
   locationRestrictions?: string[]; // remote jobs: where applicants may live
+  tags?: string[]; // board categories/skills, when the board gives them
 };
 
-export type Track = "summer-manila" | "remote-now" | "other";
+// "va" = remote virtual-assistant jobs (paid; full-time, part-time or project-based). Shown on /va, not on the internship tabs.
+export type Track = "summer-manila" | "remote-now" | "other" | "va";
+
+export type VaKind = "tech" | "admin" | "marketing";
+export type VaInfo = {
+  kind: VaKind;
+  employment: "full-time" | "part-time" | "project" | "unknown";
+  payUsdHour?: number; // pay normalized to US$/hour for ranking (estimate)
+  payText?: string; // pay as the posting states it
+};
 
 // Whether the internship can count toward the school's OJT requirement (300 hours + MOA).
 export type OjtFit = { fit: "yes" | "no" | "unknown"; hours?: number; note: string };
@@ -46,6 +56,7 @@ export type Job = RawJob & {
   aiTermsFound?: string[]; // the AI words that matched, so the "AI/ML" tag can explain itself
   why: string[];
   ojt?: OjtFit;
+  va?: VaInfo;
   flags?: { nightShift?: boolean; asap?: boolean; lowInfo?: boolean; itSupport?: boolean };
   aiSummary?: string; // filled by the optional AI review step
   curated?: boolean;
