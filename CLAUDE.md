@@ -23,6 +23,9 @@ Stack: Next.js 16 (App Router, Cache Components on), React 19, TypeScript, Tailw
 - Tech roles only, AI/ML first. Paid preferred. Prefer PH, SG, AU, US, EU companies; exclude Middle Eastern companies/locations.
 - Credibility: only severe signs (fees, IDs before interview, MLM/forex) mark a job "Be careful". Don't be stricter than that.
 - Zero cost: no paid APIs. All profile/preferences live in `src/lib/profile.ts`.
+- VA Garden (`/va`, `src/lib/va.ts`): remote VA jobs for the user's girlfriend. Remote only, paid only, any start, full/part-time/project,
+  open to PH; ranked by pay ($/hr estimate), trust, freshness. Tech VA kept separate. Pink pixel-art look (sprites drawn in `src/app/va/pixel.tsx`, no emojis), written in the
+  user's own voice to her, kept simple for a non-technical reader.
 
 ## Code style
 - Relative imports inside `src/lib`, `scripts` and `tests` use explicit `.ts` extensions (they run with Node type stripping).

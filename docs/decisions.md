@@ -20,4 +20,7 @@
 - 2026-12-03: Board sync needs no key: /api/import accepts requests whose Origin is Prosple/JobStreet/LinkedIn/Indeed and whose links point back to that board. Prosple is read from its embedded page data (structured), not the rendered cards.
 - 2026-12-03: Gamified bento iOS redesign; application tracking (stages, weekly goal, streak, badges) stays in localStorage for now.
 - 2026-12-03: Infra review: one Vercel function + JSON in private Blob is the right size for one user and ~1–2k listings/day. No database, queues or workflows until a run nears the 300s limit or tracking must sync across devices.
+- 2026-12-10: Added remote VA jobs as a separate `va` track on /va (for the user's girlfriend): paid only, remote only, open to PH, ranked by normalized $/hr pay + trust + freshness instead of the CS profile. Tech VA separated from admin and marketing. Every OnlineJobs.ph listing and any remote "assistant" title counts ("any VA role").
+- 2026-12-10: OnlineJobs.ph is read via the browser sync (it has no API); its posts hide employer names, so they're deduped by link. VA statuses use separate localStorage keys (`va-*`).
+- 2026-12-10: Blob reads retry (3 attempts) because a read right after a write can fail and the page caches what it reads for a day.
 - 2026-12-03: Home page data is cached with a tag and revalidated by the routes that write, instead of reading Blob on every visit. /api/search has a 10-minute cooldown instead of a login.
