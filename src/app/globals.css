@@ -97,3 +97,4 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-pop-in, .animate-sheet-up, .animate-pulse-soft { animation: none; }
 }
+

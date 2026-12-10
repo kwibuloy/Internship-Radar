@@ -178,7 +178,7 @@ export default function Bento(p: BentoProps) {
   );
 }
 
-function GoalRing({ value, goal }: { value: number; goal: number }) {
+export function GoalRing({ value, goal, color = "var(--green)", label = "applied" }: { value: number; goal: number; color?: string; label?: string }) {
   const size = 96;
   const r = 40;
   const c = 2 * Math.PI * r;
@@ -188,12 +188,12 @@ function GoalRing({ value, goal }: { value: number; goal: number }) {
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <circle cx={48} cy={48} r={r} fill="none" stroke="var(--ring-track)" strokeWidth={12} />
         {pct > 0 && (
-          <circle cx={48} cy={48} r={r} fill="none" stroke="var(--green)" strokeWidth={12} strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-ios" />
+          <circle cx={48} cy={48} r={r} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-ios" />
         )}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[22px] font-bold tabular-nums leading-none">{value}/{goal}</span>
-        <span className="text-[11px] text-label-2">applied</span>
+        <span className="text-[11px] text-label-2">{label}</span>
       </span>
     </div>
   );

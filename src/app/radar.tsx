@@ -89,7 +89,7 @@ export default function Radar({
   const counts = useMemo(() => {
     const c: Record<Tab, number> = { "summer-manila": 0, "remote-now": 0, other: 0, watch: watchlist.length, mine: 0 };
     for (const j of jobs) {
-      if (visibleBase(j)) c[j.track]++;
+      if (visibleBase(j) && j.track !== "va") c[j.track]++;
       if (statuses[j.id] && statuses[j.id].s !== "hidden") c.mine++;
     }
     return c;
@@ -119,7 +119,7 @@ export default function Radar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, tab, q, filters, showRisky, sort, statuses, now, prevVisit]);
 
-  const active = useMemo(() => jobs.filter((j) => visibleBase(j) && j.track !== "other"), [jobs, statuses, showRisky]); // eslint-disable-line react-hooks/exhaustive-deps
+  const active = useMemo(() => jobs.filter((j) => visibleBase(j) && j.track !== "other" && j.track !== "va"), [jobs, statuses, showRisky]); // eslint-disable-line react-hooks/exhaustive-deps
   const [topPick, ...nextBest] = useMemo(
     () => active.filter((j) => !statuses[j.id] && j.credibility.level !== "low").sort((a, b) => b.score - a.score).slice(0, 4),
     [active, statuses],
@@ -191,7 +191,10 @@ export default function Radar({
           </p>
           <h1 className="text-[34px] font-bold leading-[41px] tracking-tight">Internship Radar</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/va" className="flex h-11 items-center rounded-full bg-[#ffe1ef] px-4 text-[15px] font-semibold text-[#c2185b]">
+            VA Garden
+          </Link>
           <Link href="/import" className="flex h-11 items-center rounded-full bg-fill px-4 text-[15px] font-semibold text-tint">
             Sync boards{syncDays !== null && syncDays > 7 ? " ⚠︎" : ""}
           </Link>

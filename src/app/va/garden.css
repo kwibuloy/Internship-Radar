@@ -1,0 +1,182 @@
+/* VA Garden: pink pixel-art world. Always light. Boxes get pixel borders with notched corners (four offset
+   box-shadows leave the corners empty) and a hard pixel drop shadow. */
+.garden {
+  color-scheme: light;
+  --bg: #fff7fa;
+  --surface: #ffffff;
+  --surface-2: #fff2f6;
+  --fill: rgb(236 79 140 / 0.1);
+  --fill-2: rgb(236 79 140 / 0.06);
+  --label: #4a1d33;
+  --label-2: rgb(106 50 78 / 0.82);
+  --separator: rgb(236 79 140 / 0.2);
+  --tint: #ec4f8c;
+  --green: #3f8a5a;
+  --orange: #b4531f;
+  --red: #c0264d;
+  --purple: #8b5fbf;
+  --ring-track: rgb(236 79 140 / 0.15);
+  --ink: #7a2848;
+  --hot: #ec4f8c;
+  --hot-deep: #c2366c;
+  --pink: #ff86ae;
+  --blush: #ffe0eb;
+  --sky: #fff0f5;
+  --u: 4px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  color: var(--label);
+  background: var(--bg);
+}
+.garden .font-display,
+.garden .px-btn,
+.garden .px-tab,
+.garden .px-chip { font-family: var(--font-display), monospace; }
+
+/* Faint pixel grid in the sky. */
+.garden .sky {
+  background-color: var(--sky);
+  background-image:
+    linear-gradient(rgb(236 79 140 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(236 79 140 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Pixel box. */
+.garden .px {
+  background: var(--surface);
+  margin: var(--u);
+  box-shadow:
+    var(--u) 0 0 0 var(--ink), calc(var(--u) * -1) 0 0 0 var(--ink),
+    0 var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 0 var(--ink),
+    calc(var(--u) * 2) var(--u) 0 0 var(--shade, rgb(194 54 108 / 0.35)),
+    var(--u) calc(var(--u) * 2) 0 0 var(--shade, rgb(194 54 108 / 0.35));
+}
+.garden .px.lift { transition: transform 160ms steps(2); }
+.garden .px.lift:hover { transform: translate(calc(var(--u) * -1), calc(var(--u) * -1)); }
+.garden .px-soft { --shade: rgb(122 40 72 / 0.18); }
+.garden .px-blush { background: var(--blush); }
+.garden .px-butter { background: #fff3cf; }
+.garden .px-lilac { background: #f1e6ff; }
+
+/* Chunky buttons: hard shadow underneath that disappears when pressed. */
+.garden .px-btn {
+  position: relative;
+  margin: var(--u);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: transform 80ms steps(1), box-shadow 80ms steps(1);
+  --face: #ffffff;
+  --text: var(--ink);
+  background: var(--face);
+  color: var(--text);
+  box-shadow:
+    var(--u) 0 0 0 var(--ink), calc(var(--u) * -1) 0 0 0 var(--ink),
+    0 var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 0 var(--ink),
+    inset 0 calc(var(--u) * -1) 0 0 rgb(0 0 0 / 0.1), inset 0 var(--u) 0 0 rgb(255 255 255 / 0.45),
+    calc(var(--u) * 1.5) calc(var(--u) * 1.5) 0 0 var(--ink);
+}
+.garden .px-btn:hover { filter: brightness(1.04); }
+.garden .px-btn:active {
+  transform: translate(calc(var(--u) * 1.5), calc(var(--u) * 1.5));
+  box-shadow:
+    var(--u) 0 0 0 var(--ink), calc(var(--u) * -1) 0 0 0 var(--ink),
+    0 var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 0 var(--ink),
+    inset 0 var(--u) 0 0 rgb(0 0 0 / 0.1);
+}
+.garden .px-btn.hot { --face: var(--hot); --text: #fff; }
+.garden .px-btn.mint { --face: #7cc796; --text: #fff; }
+.garden .px-btn:disabled { opacity: 0.6; }
+
+/* Tabs and chips. */
+.garden .px-tab { transition: color 200ms steps(2); }
+.garden .px-chip {
+  margin: 3px;
+  background: #fff;
+  box-shadow: 3px 0 0 0 var(--ink), -3px 0 0 0 var(--ink), 0 3px 0 0 var(--ink), 0 -3px 0 0 var(--ink);
+  transition: background-color 150ms steps(2), color 150ms steps(2);
+}
+.garden .px-chip[aria-pressed="true"] { background: var(--hot); color: #fff; }
+
+/* Pay tag: pixel ribbon with a stepped tail. */
+.garden .pay {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 18px 3px 10px;
+  font-family: var(--font-display), monospace;
+  font-weight: 700;
+  color: #fff;
+  background: var(--hot);
+  clip-path: polygon(0 0, 100% 0, 100% 25%, calc(100% - 4px) 25%, calc(100% - 4px) 37.5%, calc(100% - 8px) 37.5%, calc(100% - 8px) 62.5%, calc(100% - 4px) 62.5%, calc(100% - 4px) 75%, 100% 75%, 100% 100%, 0 100%);
+}
+.garden .pay.muted { background: #c99aae; }
+
+/* Hero motion. Movement uses steps() so it feels like a sprite animation. */
+.garden .drift { animation: drift linear infinite; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(110vw); } }
+.garden .twinkle { animation: twinkle 1.6s steps(3) infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.5); opacity: 0.4; } }
+.garden .hop { animation: hop 1.8s steps(6) infinite; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 75% { transform: translateY(-16px); } 85% { transform: translateY(-8px); } }
+.garden .bob { animation: bob 2.4s steps(4) infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.garden .sway { transform-origin: 50% 100%; animation: sway 3s steps(4) infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.garden .float-up { animation: float-up 3.2s steps(8) infinite; }
+@keyframes float-up { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
+.garden .blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Falling pixel petals. */
+.garden .petal {
+  position: fixed;
+  top: -20px;
+  z-index: 0;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  background: var(--pink);
+  box-shadow: 8px 0 0 #ffc2d6, 0 8px 0 var(--hot);
+  animation: petal-fall linear infinite;
+}
+@keyframes petal-fall {
+  0% { transform: translate(0, -20px) rotate(0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(-40px, 106vh) rotate(270deg); opacity: 0; }
+}
+
+/* Cards arrive one after another, in two chunky steps. */
+.garden .rise { animation: rise 360ms steps(3) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* Burst of pixel squares when saving. */
+.garden .burst .dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  background: var(--hot);
+  opacity: 0;
+  pointer-events: none;
+}
+.garden .burst.go .dot { animation: dot 520ms steps(5) forwards; }
+@keyframes dot {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-34px); }
+}
+.garden .pop { animation: pop 300ms steps(3); }
+@keyframes pop { 50% { transform: scale(1.15); } }
+
+/* Collection: locked toys are grey until earned, then spring in. */
+.garden .locked svg { filter: grayscale(1) opacity(0.35); }
+.garden .spring-in { animation: spring 480ms steps(4); }
+@keyframes spring { 0% { transform: scale(0.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+.garden .seg-indicator { transition: transform 300ms steps(4), width 300ms steps(4); }
+.garden ::selection { background: var(--hot); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .garden .petal, .garden .drift { display: none; }
+  .garden .twinkle, .garden .hop, .garden .bob, .garden .sway, .garden .float-up, .garden .blink, .garden .rise, .garden .spring-in, .garden .pop { animation: none; }
+}
