@@ -6,7 +6,8 @@ import SyncButton from "./sync-button";
 
 const BOARDS = [
   { name: "Prosple", url: "https://ph.prosple.com/software-engineering-internships-philippines", note: "Scans all internship categories (software, data, IT, AI, Manila, remote) in one click." },
-  { name: "JobStreet", url: "https://ph.jobstreet.com/software-developer-internship-jobs", note: "Scans the developer, AI, ML, IT, data and remote internship searches in one click." },
+  { name: "JobStreet", url: "https://ph.jobstreet.com/software-developer-internship-jobs", note: "Scans the developer, AI, ML, IT, data and remote internship searches, plus virtual-assistant jobs, in one click." },
+  { name: "OnlineJobs.ph", url: "https://www.onlinejobs.ph/jobseekers/jobsearch?jobkeyword=virtual+assistant", note: "For the VA Garden: scans 10 VA searches (admin, social media, support, GoHighLevel, automation…) in one click." },
 ];
 
 export default function ImportPage() {
@@ -15,7 +16,7 @@ export default function ImportPage() {
       <Link href="/" className="text-[15px] text-[var(--tint)]">‹ Radar</Link>
       <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-tight">Sync job boards</h1>
       <p className="mt-2 text-[15px] text-[var(--label-2)]">
-        Prosple and JobStreet block our server, so the daily search can’t read them. This button runs in your own browser
+        Prosple, JobStreet and OnlineJobs.ph block our server, so the daily search can’t read them. This button runs in your own browser
         instead: one click on each site pulls in every internship listing there. They go through the same filters,
         scoring and credibility checks as everything else.
       </p>

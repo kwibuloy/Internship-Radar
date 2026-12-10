@@ -14,12 +14,22 @@ export const PROSPLE_PAGES = [
   "/entry-level-remote-jobs",
 ];
 export const JOBSTREET_PAGES = [
+  "/virtual-assistant-jobs",
+  "/remote-virtual-assistant-jobs",
+  "/work-from-home-virtual-assistant-jobs",
+  "/executive-assistant-work-from-home-jobs",
   "/software-developer-internship-jobs",
   "/ai-intern-jobs",
   "/machine-learning-intern-jobs",
   "/it-internship-jobs",
   "/data-intern-jobs",
   "/remote-internship-jobs",
+];
+
+// OnlineJobs.ph is the main board for Filipino VAs; employer names are hidden, pay is free text.
+export const ONLINEJOBS_SEARCHES = [
+  "virtual assistant", "executive assistant", "admin assistant", "social media", "customer service",
+  "data entry", "gohighlevel", "automation", "bookkeeping", "lead generation",
 ];
 
 export const EXTRACTOR = String.raw`
@@ -97,6 +107,27 @@ function radarProspleFromHtml(html) {
   });
   return out;
 }
+function radarOnlineJobsFromDoc(doc) {
+  var out = [];
+  doc.querySelectorAll('.jobpost-cat-box').forEach(function (box) {
+    var a = box.querySelector('a[href*="/jobseekers/job/"]'); var h = box.querySelector('h4'); if (!a || !h) return;
+    var badge = h.querySelector('.badge'); var emp = badge ? badge.textContent.trim() : '';
+    var title = h.textContent.replace(emp, '').replace(/\s+/g, ' ').trim();
+    var p = box.querySelector('p[data-temp-2]'); var posted = p ? p.getAttribute('data-temp-2') : '';
+    var rate = box.querySelector('dd'); var desc = box.querySelector('.desc');
+    var tags = [].map.call(box.querySelectorAll('.job-tag .badge'), function (t) { return t.textContent.trim(); });
+    var onsite = /hybrid|on-?site|office/i.test(title);
+    out.push({
+      url: new URL(a.getAttribute('href'), location.origin).href.split('?')[0], text: title, structured: true, title: title,
+      company: 'Employer on OnlineJobs.ph', location: onsite ? title : 'Remote (Philippines)', remote: !onsite,
+      salary: rate ? rate.textContent.trim() : undefined, employment: emp === 'Any' ? '' : emp,
+      postedAt: posted ? new Date(posted.replace(' ', 'T') + 'Z').toISOString() : undefined,
+      description: desc ? desc.textContent.replace(/See More/g, '').replace(/\s+/g, ' ').trim() : '', tags: tags,
+      remoteCountries: ['Philippines']
+    });
+  });
+  return out;
+}
 async function radarSweep(panel) {
   var host = location.hostname, all = [], seen = {};
   function keep(list) { list.forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; all.push(c); } }); }
@@ -112,6 +143,17 @@ async function radarSweep(panel) {
       }
     }
     if (!all.length) keep(radarCardsFromDom(document, host));
+  } else if (/onlinejobs\.ph/.test(host)) {
+    var kws = __ONLINEJOBS__; var c = 0;
+    for (var q = 0; q < kws.length; q++) {
+      for (var off = 0; off < 180; off += 30) {
+        panel('Scanning OnlineJobs.ph… ' + (++c) + ' pages, ' + all.length + ' listings');
+        var bb = all.length;
+        try { keep(radarOnlineJobsFromDoc(new DOMParser().parseFromString(await getHtml('/jobseekers/jobsearch' + (off ? '/' + off : '') + '?jobkeyword=' + encodeURIComponent(kws[q])), 'text/html'))); } catch (e) {}
+        if (all.length === bb) break;
+      }
+    }
+    if (!all.length) keep(radarOnlineJobsFromDoc(document));
   } else if (/jobstreet\.com/.test(host)) {
     var jpages = __JOBSTREET__; var n = 0;
     for (var j = 0; j < jpages.length; j++) {
@@ -130,7 +172,7 @@ async function radarSweep(panel) {
 }`;
 
 export function bookmarkletHref(origin: string) {
-  const body = `${EXTRACTOR.replace("__PROSPLE__", JSON.stringify(PROSPLE_PAGES)).replace("__JOBSTREET__", JSON.stringify(JOBSTREET_PAGES))}
+  const body = `${EXTRACTOR.replace("__PROSPLE__", JSON.stringify(PROSPLE_PAGES)).replace("__JOBSTREET__", JSON.stringify(JOBSTREET_PAGES)).replace("__ONLINEJOBS__", JSON.stringify(ONLINEJOBS_SEARCHES))}
 (async function () {
   var box = document.getElementById('radar-sync') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'radar-sync' }));
   box.style.cssText = 'position:fixed;z-index:2147483647;right:16px;bottom:16px;max-width:320px;padding:14px 16px;border-radius:18px;background:rgba(28,28,30,.92);color:#fff;font:600 14px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);backdrop-filter:blur(12px)';

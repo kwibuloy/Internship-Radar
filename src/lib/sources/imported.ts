@@ -20,6 +20,9 @@ export type ImportedCard = {
   applyUrl?: string;
   description?: string;
   remoteCountries?: string[];
+  postedAt?: string;
+  employment?: string; // "Full Time", "Part Time", "Gig"…
+  tags?: string[];
 };
 
 // The bookmarklet runs on these boards. Imports sent without a key must come from one of them and
@@ -29,6 +32,7 @@ export const IMPORT_ORIGINS: Record<string, RegExp> = {
   "https://ph.jobstreet.com": /^https:\/\/ph\.jobstreet\.com\//,
   "https://www.linkedin.com": /^https:\/\/www\.linkedin\.com\/jobs\//,
   "https://ph.indeed.com": /^https:\/\/ph\.indeed\.com\//,
+  "https://www.onlinejobs.ph": /^https:\/\/www\.onlinejobs\.ph\/jobseekers\/job\//,
 };
 
 function parseStructured(card: ImportedCard, site: string): RawJob | null {
@@ -54,6 +58,9 @@ function parseStructured(card: ImportedCard, site: string): RawJob | null {
     url: card.url,
     deadline: card.deadline,
     salary: card.salary,
+    postedAt: card.postedAt,
+    employmentType: card.employment,
+    tags: card.tags,
     description: description.slice(0, 4000),
     locationRestrictions: card.remote ? (card.remoteCountries?.length ? card.remoteCountries : ["Philippines"]) : [],
   };
@@ -67,6 +74,7 @@ const SITE_NAMES: [RegExp, string][] = [
   [/linkedin\.com/, "LinkedIn"],
   [/indeed\.com/, "Indeed"],
   [/glassdoor\./, "Glassdoor"],
+  [/onlinejobs\.ph/, "OnlineJobs.ph"],
 ];
 
 const siteOf = (url: string) => SITE_NAMES.find(([re]) => re.test(url))?.[1] ?? new URL(url).hostname.replace(/^www\./, "");

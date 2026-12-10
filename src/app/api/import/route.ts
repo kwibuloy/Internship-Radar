@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Body must be JSON" }, { status: 400, headers });
   }
   const cards = (body.cards ?? [])
-    .slice(0, 800)
+    .slice(0, 1500)
     .filter((c) => typeof c?.url === "string" && /^https:\/\//.test(c.url) && typeof c.text === "string");
 
   const key = process.env.IMPORT_KEY;
