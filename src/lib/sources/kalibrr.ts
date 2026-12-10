@@ -8,9 +8,13 @@ const QUERIES = [
 ];
 
 export async function fetchKalibrr(): Promise<RawJob[]> {
+  return kalibrrSearch(QUERIES, 300);
+}
+
+export async function kalibrrSearch(queries: string[], maxResults: number): Promise<RawJob[]> {
   const seen = new Map<string, RawJob>();
-  for (const q of QUERIES) {
-    for (let offset = 0; offset < 300; offset += 100) {
+  for (const q of queries) {
+    for (let offset = 0; offset < maxResults; offset += 100) {
       const url = `https://www.kalibrr.com/kjs/job_board/search?limit=100&offset=${offset}&text=${encodeURIComponent(q)}`;
       let data: any;
       try {

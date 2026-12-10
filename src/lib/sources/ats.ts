@@ -1,6 +1,10 @@
 import type { RawJob } from "../types.ts";
 import { atsCompanies, type AtsCompany } from "../companies.ts";
 import { getJson, stripHtml, mapLimit, INTERN_RE } from "./util.ts";
+import { VA_TITLE_RE } from "../va.ts";
+
+// Company boards are read for internships and for remote VA roles (the /va section).
+const keepTitle = (t: string) => INTERN_RE.test(t) || VA_TITLE_RE.test(t);
 
 // Pulls openings straight from each company's own hiring system (Greenhouse, Lever, Ashby, Workday, SmartRecruiters).
 // Only internship-type roles are kept.
@@ -12,7 +16,7 @@ const PH_RE = /philippin|manila|makati|taguig|bgc|pasig|quezon|ortigas|cebu|remo
 async function greenhouse(c: AtsCompany): Promise<RawJob[]> {
   const d = await getJson(`https://boards-api.greenhouse.io/v1/boards/${c.slug}/jobs?content=true`);
   return (d.jobs ?? [])
-    .filter((j: any) => INTERN_RE.test(j.title))
+    .filter((j: any) => keepTitle(j.title))
     .map((j: any) => ({
       id: `gh-${c.slug}-${j.id}`,
       source: `${c.name} careers (Greenhouse)`,
@@ -35,7 +39,7 @@ function decodeEntities(s: string) {
 async function lever(c: AtsCompany): Promise<RawJob[]> {
   const d: any[] = await getJson(`https://api.lever.co/v0/postings/${c.slug}?mode=json`);
   return d
-    .filter((j) => INTERN_RE.test(j.text) || /intern/i.test(j.categories?.commitment ?? ""))
+    .filter((j) => keepTitle(j.text) || /intern/i.test(j.categories?.commitment ?? ""))
     .map((j) => ({
       id: `lever-${c.slug}-${j.id}`,
       source: `${c.name} careers (Lever)`,
@@ -57,7 +61,7 @@ async function lever(c: AtsCompany): Promise<RawJob[]> {
 async function ashby(c: AtsCompany): Promise<RawJob[]> {
   const d = await getJson(`https://api.ashbyhq.com/posting-api/job-board/${c.slug}?includeCompensation=true`);
   return (d.jobs ?? [])
-    .filter((j: any) => INTERN_RE.test(j.title) || j.employmentType === "Intern")
+    .filter((j: any) => keepTitle(j.title) || j.employmentType === "Intern")
     .map((j: any) => ({
       id: `ashby-${c.slug}-${j.id}`,
       source: `${c.name} careers (Ashby)`,

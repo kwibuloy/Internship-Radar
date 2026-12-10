@@ -15,8 +15,12 @@ const SEARCHES: { query: string; location?: string }[] = [
 ];
 
 export async function fetchWorkable(): Promise<RawJob[]> {
+  return workableSearch(SEARCHES, (title) => INTERN_RE.test(title));
+}
+
+export async function workableSearch(searches: { query: string; location?: string }[], keep: (title: string) => boolean): Promise<RawJob[]> {
   const seen = new Map<string, RawJob>();
-  for (const s of SEARCHES) {
+  for (const s of searches) {
     let token: string | undefined;
     for (let page = 0; page < 5; page++) {
       const params = new URLSearchParams({ query: s.query });
@@ -29,7 +33,7 @@ export async function fetchWorkable(): Promise<RawJob[]> {
         break;
       }
       for (const j of d.jobs ?? []) {
-        if (seen.has(j.id) || !INTERN_RE.test(j.title)) continue;
+        if (seen.has(j.id) || !keep(j.title)) continue;
         const loc = j.location ?? {};
         const location = (j.locations ?? []).join("; ") || [loc.city, loc.subregion, loc.countryName].filter(Boolean).join(", ");
         seen.set(j.id, {

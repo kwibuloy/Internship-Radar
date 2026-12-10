@@ -4,15 +4,20 @@ import { getJson, stripHtml, INTERN_RE } from "./util.ts";
 // Free remote-job APIs. Each asks to be credited and linked back, which the site does on every card.
 
 export async function fetchHimalayas(): Promise<RawJob[]> {
-  const out: RawJob[] = [];
-  const seen = new Set<string>();
   // Searches restricted to jobs open to the Philippines come first, then worldwide ones.
   const searches = [
     ...["intern", "internship", "trainee", "developer", "AI", "data"].map((q) => `q=${encodeURIComponent(q)}&country=Philippines`),
     ...["intern", "internship", "AI intern", "machine learning intern", "software engineer intern", "student"].map((q) => `q=${encodeURIComponent(q)}`),
   ];
+  return himalayasSearch(searches, (j) => j.employmentType === "Intern" || INTERN_RE.test(j.title), 3);
+}
+
+// Shared Himalayas search: runs each query (paged) and keeps the jobs `keep` accepts.
+export async function himalayasSearch(searches: string[], keep: (j: { title: string; employmentType?: string }) => boolean, maxPages: number): Promise<RawJob[]> {
+  const out: RawJob[] = [];
+  const seen = new Set<string>();
   for (const query of searches) {
-    for (let page = 1; page <= 3; page++) {
+    for (let page = 1; page <= maxPages; page++) {
       let d: any;
       try {
         d = await getJson(`https://himalayas.app/jobs/api/search?${query}&page=${page}`);
@@ -23,8 +28,7 @@ export async function fetchHimalayas(): Promise<RawJob[]> {
       for (const j of jobs) {
         if (seen.has(j.guid)) continue;
         seen.add(j.guid);
-        const isIntern = j.employmentType === "Intern" || INTERN_RE.test(j.title);
-        if (!isIntern) continue;
+        if (!keep(j)) continue;
         const min = j.minSalary && j.minSalary !== "None" ? j.minSalary : null;
         const max = j.maxSalary && j.maxSalary !== "None" ? j.maxSalary : null;
         out.push({
@@ -43,6 +47,7 @@ export async function fetchHimalayas(): Promise<RawJob[]> {
           description: stripHtml(j.description),
           employmentType: j.employmentType,
           locationRestrictions: j.locationRestrictions ?? [],
+          tags: [...(j.categories ?? []), ...(j.parentCategories ?? [])],
         });
       }
       if (jobs.length < 20) break;
@@ -52,9 +57,13 @@ export async function fetchHimalayas(): Promise<RawJob[]> {
 }
 
 export async function fetchRemotive(): Promise<RawJob[]> {
+  return remotiveSearch(["intern", "internship", "junior", "student"], (j) => INTERN_RE.test(j.title) || j.job_type === "internship");
+}
+
+export async function remotiveSearch(queries: string[], keep: (j: { title: string; job_type?: string }) => boolean): Promise<RawJob[]> {
   const out: RawJob[] = [];
   const seen = new Set<string>();
-  for (const q of ["intern", "internship", "junior", "student"]) {
+  for (const q of queries) {
     let d: any;
     try {
       d = await getJson(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}&limit=100`);
@@ -64,7 +73,7 @@ export async function fetchRemotive(): Promise<RawJob[]> {
     for (const j of d?.jobs ?? []) {
       if (seen.has(String(j.id))) continue;
       seen.add(String(j.id));
-      if (!(INTERN_RE.test(j.title) || j.job_type === "internship")) continue;
+      if (!keep(j)) continue;
       out.push({
         id: `remotive-${j.id}`,
         source: "Remotive",

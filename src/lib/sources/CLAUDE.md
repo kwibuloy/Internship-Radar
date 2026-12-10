@@ -9,4 +9,6 @@
   Before adding one, check that the slug answers: `curl https://api.lever.co/v0/postings/<slug>?mode=json`, etc.
 - Workday: same-server companies run sequentially (429s). Search first, fetch details only for Philippine-looking postings.
 - `imported.ts` parses cards sent by the browser bookmarklet (`../bookmarklet.ts`). Prosple cards are "Company | Title | … | Location".
+- `vaSources.ts` reuses the Himalayas/Workable/Kalibrr/Remotive searches with VA queries and reads We Work Remotely RSS.
+  `search.ts` routes VA titles (`isVaRole`) to `evaluateVa` in `../va.ts`; everything else goes to `../filter.ts`.
 - Free APIs that ask for credit (Himalayas, Remotive, Jobicy, Remote OK) are credited by linking each card to the original posting.

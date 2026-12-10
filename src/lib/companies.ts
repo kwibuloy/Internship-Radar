@@ -14,6 +14,11 @@ export type AtsCompany = {
 
 export const atsCompanies: AtsCompany[] = [
   {
+    name: "Hire Hangar", ats: "ashby", slug: "hirehangar",
+    info: { hq: "United States", industry: "Remote staffing (VA / assistants)", size: "~200 staff", website: "https://www.hirehangar.com",
+      description: "US remote-staffing agency that places assistants, editors and support staff from the Philippines, Latin America and South Africa with US companies." },
+  },
+  {
     name: "JPMorgan Chase", ats: "oracle", slug: "jpmc",
     oracle: { host: "jpmc.fa.oraclecloud.com", siteNumber: "CX_1001", jobUrl: "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/" },
     info: { hq: "United States", industry: "Banking", size: "~300,000 employees", website: "https://careers.jpmorgan.com",
