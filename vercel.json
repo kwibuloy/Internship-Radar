@@ -5,6 +5,11 @@
       "schedule": "0 22 * * *",
       "path": "/api/scheduled-search",
       "requestMethod": "GET"
+    },
+    "recheck-open-posts": {
+      "schedule": "30 1-23/2 * * *",
+      "path": "/api/check-open",
+      "requestMethod": "GET"
     }
   }
 }

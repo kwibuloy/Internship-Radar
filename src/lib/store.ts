@@ -1,5 +1,6 @@
 import type { Snapshot } from "./types.ts";
 import type { ImportedJob } from "./sources/imported.ts";
+import { mergeChecks, type Checks } from "./openCheck.ts";
 
 // Saves search results and imported listings. On Vercel it uses private Vercel Blob files (free tier);
 // locally it falls back to the data/ folder.
@@ -42,3 +43,10 @@ export const loadSnapshot = () => readJson<Snapshot>("snapshot.json");
 export const saveSnapshot = (s: Snapshot) => writeJson("snapshot.json", s);
 export const loadImported = async () => (await readJson<ImportedJob[]>("imported.json")) ?? [];
 export const saveImported = (jobs: ImportedJob[]) => writeJson("imported.json", jobs);
+export const loadChecks = async () => (await readJson<Checks>("checks.json")) ?? {};
+// Re-reads before writing, because a tap on the page and the scheduled recheck can finish around the same time.
+export const addChecks = async (fresh: Checks) => {
+  const all = mergeChecks(await loadChecks(), fresh);
+  await writeJson("checks.json", all);
+  return all;
+};

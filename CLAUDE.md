@@ -40,6 +40,8 @@ Stack: Next.js 16 (App Router, Cache Components on), React 19, TypeScript, Tailw
 - React 19 blocks `javascript:` hrefs in JSX; the bookmarklet link is set through a ref (`src/app/import/page.tsx`).
 - Workday returns HTTP 429 when hit fast. Companies on the same Workday server run one at a time; failed details are reused from the last snapshot.
 - Don't scrape JobStreet, Prosple, LinkedIn or Indeed from the server (they block bots; the auto-mode classifier denies it). Use the browser import (`/import` bookmarklet).
+- OnlineJobs.ph may be read from the server, 5 seconds between requests (its robots.txt). Himalayas answers 403 on job pages: use its API only.
+- Workable's public search hides some jobs, so "not in search" doesn't mean closed. Use the employer's widget feed (429s on bursts).
 - Vercel AI Gateway needs a credit card even for free credits. The free AI path is `GOOGLE_GENERATIVE_AI_API_KEY`.
 - Middle East exclusion applies to company HQ and job location only, not to remote eligibility lists that include the Philippines.
 - Functions time out at 300s; a full run takes ~40–80s on Vercel (slower locally because of 429s).

@@ -8,7 +8,8 @@ import { evaluateVa, isVaRole } from "./va.ts";
 import { fetchVaHimalayas, fetchVaWorkable, fetchVaKalibrr, fetchVaRemotive, fetchWeWorkRemotely } from "./sources/vaSources.ts";
 import { aiReview } from "./aiReview.ts";
 import { curatedJobs } from "./curated.ts";
-import { loadSnapshot, saveSnapshot, loadImported } from "./store.ts";
+import { loadSnapshot, saveSnapshot, loadImported, loadChecks, addChecks } from "./store.ts";
+import { checkEmployers, closedReason } from "./openCheck.ts";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -88,11 +89,22 @@ export async function runSearch(opts: { useAi?: boolean; save?: boolean } = {}):
     if (s.ok && s.fetched === 0 && before && before.fetched === 0) s.warning = "No listings two runs in a row";
   }
 
+  // Feeds keep listing jobs the employer already closed, so VA posts are compared with what we know is still open.
+  const fresh = await checkEmployers(raw.filter(isVaRole), now);
+  const checks = opts.save === false ? { ...(await loadChecks()), ...fresh } : await addChecks(fresh);
+
   let rejected = 0;
   const rejectReasons: Record<string, number> = {};
   const kept: Job[] = [];
   const dedupe = new Set<string>();
   for (const r of raw) {
+    // Before the duplicate check, so a closed copy can't hide an open one from another board.
+    const closed = isVaRole(r) ? closedReason(r, checks, now) : null;
+    if (closed) {
+      rejected++;
+      rejectReasons[closed] = (rejectReasons[closed] ?? 0) + 1;
+      continue;
+    }
     const key = dedupeKey(r.company, r.title, r.url);
     if (dedupe.has(key)) continue;
     dedupe.add(key);
@@ -134,11 +146,12 @@ export async function addToSnapshot(raw: RawJob[]): Promise<{ added: number; rej
   const snap = (await loadSnapshot()) ?? { generatedAt: now.toISOString(), jobs: [], sourceStats: [], rejected: 0, aiReviewed: 0 };
   const keys = new Set(snap.jobs.map((j) => dedupeKey(j.company, j.title, j.url)));
   const ids = new Set(snap.jobs.map((j) => j.id));
+  const checks = await loadChecks();
   let rejected = 0;
   const fresh: Job[] = [];
   for (const r of raw) {
     const key = dedupeKey(r.company, r.title, r.url);
-    if (ids.has(r.id) || keys.has(key)) continue;
+    if (ids.has(r.id) || keys.has(key) || (isVaRole(r) && closedReason({ ...r, importedAt: now.toISOString() }, checks, now))) continue;
     keys.add(key);
     const e = judge(r, now);
     if ("rejected" in e) {

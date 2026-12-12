@@ -1,4 +1,4 @@
-const UA = "Mozilla/5.0 (compatible; InternshipRadar/1.0; personal job search)";
+export const UA = "Mozilla/5.0 (compatible; InternshipRadar/1.0; personal job search)";
 
 export async function getJson<T = any>(url: string, init: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   try {

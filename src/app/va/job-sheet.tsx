@@ -16,6 +16,7 @@ export default function JobSheet({
   j,
   status,
   gone,
+  closed,
   now,
   onStatus,
   onClose,
@@ -23,6 +24,7 @@ export default function JobSheet({
   j: VaJob;
   status?: StatusKind;
   gone: boolean;
+  closed: boolean;
   now: number;
   onStatus: (s: StatusKind | null) => void;
   onClose: () => void;
@@ -65,7 +67,9 @@ export default function JobSheet({
 
           {gone && (
             <p className="bg-[#f3ebef] p-4 text-[15px]">
-              This one isn’t in my list anymore, so they might have closed it. I kept it here for you so you can still track it.
+              {closed
+                ? "Ay, I just checked and they closed this one already. I took it off the list so it won’t waste your time."
+                : "This one isn’t in my list anymore, so they might have closed it. I kept it here for you so you can still track it."}
             </p>
           )}
 

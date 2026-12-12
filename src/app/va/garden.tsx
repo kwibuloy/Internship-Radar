@@ -44,7 +44,10 @@ function parseKept(json: string): Record<string, VaJob> {
   }
 }
 
-export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generatedAt: string | null }) {
+export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; generatedAt: string | null }) {
+  // Posts that turned out to be closed when she opened them.
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const jobs = useMemo(() => listed.filter((j) => !closed.has(j.id)), [listed, closed]);
   const now = useNow(generatedAt ? new Date(generatedAt).getTime() : 0);
   const [tab, setTab] = useState<Tab>("all");
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
@@ -69,6 +72,15 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
     const next = JSON.stringify(keepCopies(statuses, openJob ? [openJob, ...jobs] : jobs, kept));
     if (next !== keptJson) setKeptJson(next);
   }, [statuses, jobs, openJob, kept, keptJson, setKeptJson]);
+  // The list can be a day old, so the post is checked again the moment she opens it.
+  const openId = openJob?.id;
+  useEffect(() => {
+    if (!openId) return;
+    fetch("/api/check-open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: openId }) })
+      .then((r) => r.json())
+      .then((d) => d.open === false && setClosed((s) => new Set(s).add(openId)))
+      .catch(() => {}); // no answer: she still has the link
+  }, [openId]);
   const mine = useMemo(() => {
     const isMine = (id: string) => !!statuses[id] && statuses[id].s !== "hidden";
     return [...jobs, ...Object.values(kept).filter((j) => !live.has(j.id))].filter((j) => isMine(j.id));
@@ -415,7 +427,7 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
         </footer>
       </main>
 
-      {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} gone={gone(openJob)} now={now} onStatus={(s) => mark(openJob, s)} onClose={() => setOpenJob(null)} />}
+      {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} gone={gone(openJob)} closed={closed.has(openJob.id)} now={now} onStatus={(s) => mark(openJob, s)} onClose={() => setOpenJob(null)} />}
 
       {undo && (
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
