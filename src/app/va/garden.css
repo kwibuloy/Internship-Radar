@@ -41,10 +41,15 @@
   background-size: 24px 24px;
 }
 
+/* Room for the pixel borders. In a layer so spacing classes like mx-auto and mt-6 still win; unlayered, these beat them. */
+@layer components {
+  .garden .px, .garden .px-btn { margin: var(--u); }
+  .garden .px-chip { margin: 3px; }
+}
+
 /* Pixel box. */
 .garden .px {
   background: var(--surface);
-  margin: var(--u);
   box-shadow:
     var(--u) 0 0 0 var(--ink), calc(var(--u) * -1) 0 0 0 var(--ink),
     0 var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 0 var(--ink),
@@ -61,7 +66,6 @@
 /* Chunky buttons: hard shadow underneath that disappears when pressed. */
 .garden .px-btn {
   position: relative;
-  margin: var(--u);
   font-weight: 600;
   letter-spacing: 0.02em;
   transition: transform 80ms steps(1), box-shadow 80ms steps(1);
@@ -90,7 +94,6 @@
 /* Tabs and chips. */
 .garden .px-tab { transition: color 200ms steps(2); }
 .garden .px-chip {
-  margin: 3px;
   background: #fff;
   box-shadow: 3px 0 0 0 var(--ink), -3px 0 0 0 var(--ink), 0 3px 0 0 var(--ink), 0 -3px 0 0 var(--ink);
   transition: background-color 150ms steps(2), color 150ms steps(2);

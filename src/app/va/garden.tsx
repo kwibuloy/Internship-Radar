@@ -120,7 +120,11 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
   const [pill, setPill] = useState({ x: 0, w: 0 });
   useEffect(() => {
     const el = tabRefs.current[tab];
-    if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+    if (!el) return;
+    // Watch the size: the first measure can run before the page is revealed or the font loads, and resizing moves tabs.
+    const ro = new ResizeObserver(() => setPill({ x: el.offsetLeft, w: el.offsetWidth }));
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [tab, counts]);
 
   async function lookForNewJobs() {
