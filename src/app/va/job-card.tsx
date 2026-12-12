@@ -36,6 +36,7 @@ export default function JobCard({
   j,
   status,
   isNew,
+  gone,
   now,
   index,
   onOpen,
@@ -44,6 +45,7 @@ export default function JobCard({
   j: VaJob;
   status?: StatusKind;
   isNew: boolean;
+  gone: boolean; // no longer in the search results
   now: number;
   index: number;
   onOpen: () => void;
@@ -61,6 +63,7 @@ export default function JobCard({
       <div className="flex flex-wrap items-center gap-2 font-display text-[14px] font-semibold">
         <span className={`px-2.5 py-0.5 ${kind.tag}`}>{kind.label}</span>
         {isNew && <span className="bg-[#d8f0df] px-2.5 py-0.5 text-[#2f7048]">New</span>}
+        {gone && <span className="bg-[#eee6ea] px-2.5 py-0.5 text-[#6a4a59]">Might be closed</span>}
         {j.trusted && <span className="bg-[#eef6f0] px-2.5 py-0.5 text-[#2f7048]">Trusted company</span>}
       </div>
       <h3 className="mt-3 text-[19px] font-bold leading-snug">

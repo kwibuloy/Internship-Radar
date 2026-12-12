@@ -15,12 +15,14 @@ const STEPS: { s: StatusKind; label: string }[] = [
 export default function JobSheet({
   j,
   status,
+  gone,
   now,
   onStatus,
   onClose,
 }: {
   j: VaJob;
   status?: StatusKind;
+  gone: boolean;
   now: number;
   onStatus: (s: StatusKind | null) => void;
   onClose: () => void;
@@ -60,6 +62,12 @@ export default function JobSheet({
             <span className="text-[14px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
           </div>
           {j.va?.payText && p.known && <p className="-mt-2 text-[14px] text-[var(--label-2)]">The post says: “{j.va.payText}”</p>}
+
+          {gone && (
+            <p className="bg-[#f3ebef] p-4 text-[15px]">
+              This one isn’t in my list anymore, so they might have closed it. I kept it here for you so you can still track it.
+            </p>
+          )}
 
           <section className="px px-soft p-4 sm:p-5">
             <h3 className="font-display text-[19px] font-semibold">Where you are with this job</h3>
@@ -103,7 +111,7 @@ export default function JobSheet({
 
         <footer className="flex gap-4 border-t-4 border-[var(--ink)] bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [@media(max-height:500px)]:py-2">
           <a href={j.url} target="_blank" rel="noreferrer" className="px-btn hot flex h-12 flex-1 items-center justify-center px-2 text-center text-[16px] leading-tight sm:text-[17px]">
-            Apply on the job site
+            {gone ? "Check the post" : "Apply on the job site"}
           </a>
           <button
             onClick={() => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseStatuses, setStatus, appliedThisWeek, streakWeeks, badges, weekStart } from "../src/lib/progress.ts";
+import { parseStatuses, setStatus, appliedThisWeek, streakWeeks, badges, weekStart, keepCopies } from "../src/lib/progress.ts";
 
 const MON = new Date("2026-11-30T10:00:00"); // a Monday
 
@@ -37,4 +37,19 @@ test("badges unlock with progress", () => {
   assert.deepEqual(badges(s).filter((b) => b.earned).map((b) => b.id), ["first-save"]);
   s = setStatus(s, "a", "offer", MON);
   assert.ok(badges(s).find((b) => b.id === "offer")?.earned);
+});
+
+test("tracked jobs keep a copy after the post expires; hidden and removed ones don't", () => {
+  const a = { id: "a", title: "old title" };
+  const b = { id: "b", title: "b" };
+  let s = setStatus(setStatus({}, "a", "applied", MON), "b", "saved", MON);
+  let kept = keepCopies(s, [a, b], {});
+  assert.deepEqual(Object.keys(kept), ["a", "b"]);
+  // Both posts expire: the copies stay. A post that comes back updates its copy.
+  kept = keepCopies(s, [], kept);
+  assert.deepEqual(kept, { a, b });
+  kept = keepCopies(s, [{ id: "a", title: "new title" }], kept);
+  assert.equal(kept.a.title, "new title");
+  s = setStatus(setStatus(s, "a", "hidden", MON), "b", null, MON);
+  assert.deepEqual(keepCopies(s, [], kept), {});
 });

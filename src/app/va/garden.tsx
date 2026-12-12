@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { VaKind } from "@/lib/types.ts";
 import { useStored, writeStored } from "@/lib/useStored.ts";
 import { useNow } from "@/lib/useNow.ts";
-import { parseStatuses, setStatus, type StatusKind } from "@/lib/progress.ts";
+import { keepCopies, parseStatuses, setStatus, type StatusEntry, type StatusKind } from "@/lib/progress.ts";
 import { DOG, Sprite } from "./pixel.tsx";
 import Hero from "./hero.tsx";
 import JobCard, { KINDS, pay, type VaJob } from "./job-card.tsx";
@@ -35,6 +35,15 @@ const PETALS = [
   { left: "71%", dur: 21, delay: 3 },
   { left: "90%", dur: 17, delay: 8 },
 ];
+
+function parseKept(json: string): Record<string, VaJob> {
+  try {
+    return JSON.parse(json) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generatedAt: string | null }) {
   const now = useNow(generatedAt ? new Date(generatedAt).getTime() : 0);
   const [tab, setTab] = useState<Tab>("all");
@@ -46,11 +55,24 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
   const [msg, setMsg] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [onlyNew, setOnlyNew] = useState(false);
-  const [undo, setUndo] = useState<{ id: string; was: StatusKind | null } | null>(null);
+  const [undo, setUndo] = useState<{ job: VaJob; was?: StatusEntry; text: string } | null>(null);
 
   // Her own list, separate from the internship tracker.
   const [statusJson, setStatusJson] = useStored("va-status", "{}");
   const statuses = useMemo(() => parseStatuses(statusJson), [statusJson]);
+  // Copies of her jobs, so they stay in My jobs after the post expires and leaves the search results.
+  const [keptJson, setKeptJson] = useStored("va-kept", "{}");
+  const kept = useMemo(() => parseKept(keptJson), [keptJson]);
+  const live = useMemo(() => new Set(jobs.map((j) => j.id)), [jobs]);
+  const gone = (j: VaJob) => jobs.length > 0 && !live.has(j.id); // with no data at all, we can't tell
+  useEffect(() => {
+    const next = JSON.stringify(keepCopies(statuses, openJob ? [openJob, ...jobs] : jobs, kept));
+    if (next !== keptJson) setKeptJson(next);
+  }, [statuses, jobs, openJob, kept, keptJson, setKeptJson]);
+  const mine = useMemo(() => {
+    const isMine = (id: string) => !!statuses[id] && statuses[id].s !== "hidden";
+    return [...jobs, ...Object.values(kept).filter((j) => !live.has(j.id))].filter((j) => isMine(j.id));
+  }, [jobs, kept, live, statuses]);
   const [prevVisit] = useStored("va-prev-visit", "");
   useEffect(() => {
     if (!generatedAt || sessionStorage.getItem("va-visit-rolled")) return;
@@ -69,10 +91,19 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
     setShown(PAGE);
   }
 
-  function mark(id: string, s: StatusKind | null) {
-    // "Not for me" makes a job disappear, so always offer a way back in case she tapped it by accident.
-    setUndo(s === "hidden" ? { id, was: statuses[id]?.s ?? null } : null);
-    setStatusJson(JSON.stringify(setStatus(statuses, id, s, new Date())));
+  function mark(job: VaJob, s: StatusKind | null) {
+    // These make a job disappear, so always offer a way back in case she tapped by accident.
+    const text = s === "hidden" ? "Okay, I hid that one." : !s && gone(job) ? "Okay, it’s off your list." : null;
+    setUndo(text ? { job, was: statuses[job.id], text } : null);
+    setStatusJson(JSON.stringify(setStatus(statuses, job.id, s, new Date())));
+  }
+  function takeBack({ job, was }: { job: VaJob; was?: StatusEntry }) {
+    const next = { ...statuses };
+    if (was) next[job.id] = was;
+    else delete next[job.id];
+    setKeptJson(JSON.stringify({ ...kept, [job.id]: job })); // first, or an expired job has nothing to show
+    setStatusJson(JSON.stringify(next));
+    setUndo(null);
   }
   useEffect(() => {
     if (!undo) return;
@@ -81,22 +112,21 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
   }, [undo]);
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { all: 0, tech: 0, admin: 0, marketing: 0, saved: 0 };
+    const c: Record<Tab, number> = { all: 0, tech: 0, admin: 0, marketing: 0, saved: mine.length };
     for (const j of jobs) {
       const st = statuses[j.id]?.s;
       if (st === "hidden") continue;
       c.all++;
       c[j.va?.kind ?? "admin"]++;
-      if (st) c.saved++;
     }
     return c;
-  }, [jobs, statuses]);
+  }, [jobs, statuses, mine]);
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const l = jobs.filter((j) => {
+    const l = (tab === "saved" ? mine : jobs).filter((j) => {
+      if (tab === "saved") return true;
       const st = statuses[j.id]?.s;
-      if (tab === "saved") return !!st && st !== "hidden";
       if (st === "hidden") return false;
       if (tab !== "all" && (j.va?.kind ?? "admin") !== tab) return false;
       const t = j.va?.employment;
@@ -109,7 +139,7 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
     });
     return byPay ? [...l].sort((a, b) => (b.va?.payUsdHour ?? -1) - (a.va?.payUsdHour ?? -1)) : [...l].sort((a, b) => b.score - a.score);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, statuses, tab, filters, byPay, q, onlyNew, prevVisit]);
+  }, [jobs, mine, statuses, tab, filters, byPay, q, onlyNew, prevVisit]);
 
   const best = useMemo(() => jobs.filter((j) => !statuses[j.id]).sort((a, b) => b.score - a.score).slice(0, 3), [jobs, statuses]);
   const newCount = useMemo(() => jobs.filter((j) => isNew(j) && !statuses[j.id]).length, [jobs, statuses, prevVisit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -347,7 +377,7 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
           <>
             <div className="mt-5 grid grid-cols-1 gap-6 min-[700px]:grid-cols-2">
               {list.slice(0, shown).map((j, i) => (
-                <JobCard key={j.id} j={j} index={i} status={statuses[j.id]?.s} isNew={isNew(j)} now={now} onOpen={() => setOpenJob(j)} onStatus={(s) => mark(j.id, s)} />
+                <JobCard key={j.id} j={j} index={i} status={statuses[j.id]?.s} isNew={isNew(j) && !gone(j)} gone={gone(j)} now={now} onOpen={() => setOpenJob(j)} onStatus={(s) => mark(j, s)} />
               ))}
             </div>
             {list.length > shown && (
@@ -385,13 +415,13 @@ export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generated
         </footer>
       </main>
 
-      {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} now={now} onStatus={(s) => mark(openJob.id, s)} onClose={() => setOpenJob(null)} />}
+      {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} gone={gone(openJob)} now={now} onStatus={(s) => mark(openJob, s)} onClose={() => setOpenJob(null)} />}
 
       {undo && (
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
           <div className="px animate-pop-in pointer-events-auto flex items-center gap-4 p-2 pl-4 text-[16px]">
-            Okay, I hid that one.
-            <button onClick={() => mark(undo.id, undo.was)} className="px-btn h-11 px-4 text-[15px]">
+            {undo.text}
+            <button onClick={() => takeBack(undo)} className="px-btn h-11 px-4 text-[15px]">
               Undo
             </button>
           </div>

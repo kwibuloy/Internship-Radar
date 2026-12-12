@@ -36,6 +36,18 @@ export function setStatus(all: Statuses, id: string, s: StatusKind | null, now: 
   return next;
 }
 
+// Posts leave the search results once they expire, so keep a copy of every job being tracked. Returns the copies to
+// store: the freshest version of each tracked job, and none for jobs that were hidden or taken off the list.
+export function keepCopies<T extends { id: string }>(all: Statuses, jobs: T[], kept: Record<string, T>): Record<string, T> {
+  const live = new Map(jobs.map((j) => [j.id, j]));
+  const out: Record<string, T> = {};
+  for (const [id, e] of Object.entries(all)) {
+    const copy = live.get(id) ?? kept[id];
+    if (copy && e.s !== "hidden") out[id] = copy;
+  }
+  return out;
+}
+
 // Weeks start on Monday, local time.
 export function weekStart(d: Date) {
   const x = new Date(d);
