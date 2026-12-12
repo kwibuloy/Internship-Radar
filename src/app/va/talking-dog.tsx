@@ -7,12 +7,12 @@ import { DOG, HEART, Sprite } from "./pixel.tsx";
 const LINES = [
   "Arf! Hi love! Tara, hanap tayo ng work mo!",
   "Pag may bet ka, pindutin mo lang yung Save ha.",
-  "Kaya mo 'yan! Ang galing galing mo kaya.",
-  "Pag may nanghingi ng bayad for 'training', scam 'yan. Takbo!",
+  "Kaya mo yan! Ang galing galing mo kaya.",
+  "Pag may nanghingi ng bayad for training, scam yan. Takbo!",
   "Pahinga ka rin ha, wag puro apply. Kain ka muna.",
   "May interview ka na? Chika mo agad sa boyfriend mo!",
-  "Bago 'yung mga jobs dito araw-araw, kusa lang nag-a-update.",
-  "Arf arf! (Ibig sabihin: proud kami sa'yo.)",
+  "Bago yung mga jobs dito araw-araw, kusa lang nag-a-update.",
+  "Arf arf! (Ibig sabihin: proud kami sayo.)",
 ];
 
 export default function TalkingDog() {
@@ -38,7 +38,7 @@ export default function TalkingDog() {
   return (
     <div className="relative mx-auto mt-6 flex w-fit flex-col items-center">
       <button onClick={next} className="px px-soft relative mb-5 min-h-[64px] w-[min(300px,80vw)] px-4 py-3 text-left" aria-live="polite" aria-label="Next message">
-        <span className="font-display text-[16px] leading-snug text-[var(--ink)]">
+        <span className="font-display text-[18px] font-medium leading-snug text-[var(--ink)]">
           {text.slice(0, typed)}
           <span className="blink">▌</span>
         </span>

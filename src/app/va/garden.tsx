@@ -188,12 +188,8 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
           <h1 className="font-display text-[44px] font-bold leading-[1.02] text-[var(--ink)] sm:text-[68px]">
             Hi love,
             <br />
-            <span className="text-[var(--hot)]">para sa’yo ’to.</span>
+            <span className="text-[var(--hot)]">para sayo to.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-[17px] text-[var(--label-2)]">
-            Ginawa ko ’to para ’di ka na mapagod kakahanap ng work. Lahat ng jobs dito remote, may sweldo, at pasok sa’yo. Kusa nang nag-a-update
-            ’tong website ng mga bagong job postings, kaya balik-balikan mo lang ha.
-          </p>
 
           <TalkingDog />
 
@@ -214,7 +210,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
             <button className="px-btn hot h-10 px-5 text-[16px]">Search</button>
           </form>
           <p className="mt-3 font-display text-[15px] text-[var(--label-2)]">
-            {counts.all.toLocaleString()} jobs ang naghihintay sa’yo
+            {counts.all.toLocaleString()} jobs ang naghihintay sayo
             <span className="blink">_</span>
           </p>
         </div>

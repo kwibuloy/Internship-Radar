@@ -30,7 +30,7 @@
 .garden .font-display,
 .garden .px-btn,
 .garden .px-tab,
-.garden .px-chip { font-family: var(--font-display), monospace; }
+.garden .px-chip { font-family: var(--font-display), var(--font-body), sans-serif; }
 
 /* Faint pixel grid in the sky. */
 .garden .sky {
@@ -102,7 +102,7 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 18px 3px 10px;
-  font-family: var(--font-display), monospace;
+  font-family: var(--font-display), var(--font-body), sans-serif;
   font-weight: 700;
   color: #fff;
   background: var(--hot);
