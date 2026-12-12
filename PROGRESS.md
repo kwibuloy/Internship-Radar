@@ -15,14 +15,13 @@ _Last updated: 2026-12-12_
   `skeleton.tsx`; loading, empty, no-data, error (`error.tsx`), busy and undo states all exist.
 - Closed VA posts are taken off the list (`src/lib/openCheck.ts`, verdicts in `checks.json`): OnlineJobs.ph and Workable pages are
   rechecked every 2 hours (48 a run, `/api/check-open`) and again when she opens a job; Himalayas jobs are compared with the employer's
-  own board on every search. Her saved/applied jobs stay in My jobs with "Might be closed".
-- `npm run check` passes (41 tests). AI review still off (no Gemini key).
+  own board on every search. New OnlineJobs.ph posts are added daily at 5 AM PH (`/api/scheduled-import`). Her saved/applied jobs stay in My jobs with "Might be closed".
+- `npm run check` passes (42 tests). AI review still off (no Gemini key).
 - Git: this folder is on `dev`. GitHub `main` was rewound to the initial commit on 2026-12-03 and gets one queued commit per day:
   run `npm run publish:next` daily (`-- --status` shows the queue). Backup of the pre-split history: branch `backup-2026-12-03`.
 
 ## Next steps
-0. New OnlineJobs.ph posts still come only from the bookmark sweep. The live server CAN read the site (tested 2026-12-12), so a daily
-   server sweep would stop the list from shrinking. JobStreet can't be rechecked from the server; unseen posts drop off after 14 days.
+0. JobStreet can't be rechecked from the server; unseen posts drop off after 14 days unless the bookmark is run again.
 1. Test the JobStreet sweep and the LinkedIn/Indeed page mode with the real bookmark.
 2. Add the user's free Gemini key (aistudio.google.com/apikey) and redeploy so the AI review runs.
 3. Sync application tracking across devices (e.g. a private sync code → Blob file), since it lives in one browser today.

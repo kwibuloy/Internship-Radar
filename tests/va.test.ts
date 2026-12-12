@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluateVa, payUsdHour, vaKind, isVaRole } from "../src/lib/va.ts";
+import { parseOnlineJobsPage } from "../src/lib/sources/vaSources.ts";
 import type { RawJob } from "../src/lib/types.ts";
 
 const NOW = new Date("2026-12-10T00:00:00Z");
@@ -104,4 +105,23 @@ test("pay parser handles plus signs, colons, trailing currency and bare dollar a
   assert.equal(payUsdHour("55,000php/month"), 5.93);
   assert.equal(payUsdHour("$8"), 8);
   assert.equal(payUsdHour("£80 per day"), 12.7);
+});
+
+test("an OnlineJobs.ph search page is read into listings", () => {
+  const html = `<a href="/jobseekers/job/ecom-va-1779079"><div class="jobpost-cat-box latest-job-post">
+    <h4 class="fs-16">E-commerce VA &amp; Listings <span class="badge part-time">Part Time</span></h4>
+    <p data-temp="2026-12-12 14:51:10" data-temp-2="2026-12-12 06:51:10"><em>Posted on</em></p>
+    <dl><dd class="col">$5 / hour</dd></dl>
+    <div class="desc fs-14">We run Shopify stores.<br />Join us&#8230; <a href="/jobseekers/job/ecom-va-1779079">See More</a></div>
+    <div class="job-tag"><a class='badge'>Shopify</a></div></div></a>`;
+  const [c, ...rest] = parseOnlineJobsPage(html);
+  assert.equal(rest.length, 0);
+  assert.equal(c.url, "https://www.onlinejobs.ph/jobseekers/job/ecom-va-1779079");
+  assert.equal(c.title, "E-commerce VA & Listings");
+  assert.equal(c.employment, "Part Time");
+  assert.equal(c.salary, "$5 / hour");
+  assert.equal(c.postedAt, "2026-12-12T06:51:10.000Z");
+  assert.equal(c.description, "We run Shopify stores. Join us");
+  assert.deepEqual(c.tags, ["Shopify"]);
+  assert.deepEqual(parseOnlineJobsPage("<p>Just a moment...</p>"), []);
 });

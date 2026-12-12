@@ -25,3 +25,4 @@
 - 2026-12-10: Blob reads retry (3 attempts) because a read right after a write can fail and the page caches what it reads for a day.
 - 2026-12-03: Home page data is cached with a tag and revalidated by the routes that write, instead of reading Blob on every visit. /api/search has a 10-minute cooldown instead of a login.
 - 2026-12-12: VA posts are checked for being closed instead of trusting feeds. "Closed" needs proof (410/404, a closed notice, missing from the employer's own board); blocks and errors count as unknown. Himalayas posts nobody can confirm are dropped after 30 days, because ~90% of the confirmable ones were open within a month and about half after.
+- 2026-12-12: New OnlineJobs.ph posts are read daily by the server on their own schedule, not in the main search: the site asks for 5 seconds between requests, which would use up the 300s limit. Replaces "read via the browser sync"; the bookmark stays for full rescans.
