@@ -1,6 +1,6 @@
 # Progress (overwrite each session)
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-12_
 
 ## Current state
 - Live at https://internship-radar-henna.vercel.app (Vercel project `internship-radar`, team `kwibs`); code on GitHub `kwibuloy/Internship-Radar` (public), branch `main`.
@@ -11,6 +11,8 @@ _Last updated: 2026-12-10_
 - VA Garden (`/va`) is live: ~1.9k remote paid VA jobs (Tech / Office & support / Marketing) from Himalayas, Workable, Kalibrr,
   Remotive, We Work Remotely, Hire Hangar, plus OnlineJobs.ph and JobStreet VA pages through the bookmark. Pink pixel-art look,
   text in the user's voice, no goal/badges (user removed them). Saved/applied marks use separate `va-*` localStorage keys.
+  Audited 2026-12-12 from 320px phones to iPad landscape: `hero.tsx` keeps each decoration in its own lane and is shared with
+  `skeleton.tsx`; loading, empty, no-data, error (`error.tsx`), busy and undo states all exist.
 - `npm run check` passes (35 tests). AI review still off (no Gemini key).
 - Git: this folder is on `dev`. GitHub `main` was rewound to the initial commit on 2026-12-03 and gets one queued commit per day:
   run `npm run publish:next` daily (`-- --status` shows the queue). Backup of the pre-split history: branch `backup-2026-12-03`.

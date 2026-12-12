@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { Job, Snapshot, VaKind } from "@/lib/types.ts";
+import type { VaKind } from "@/lib/types.ts";
 import { useStored, writeStored } from "@/lib/useStored.ts";
 import { useNow } from "@/lib/useNow.ts";
 import { parseStatuses, setStatus, type StatusKind } from "@/lib/progress.ts";
-import { DOG, CLOUD, HEART, PixelEdge, SPARKLE, Sprite, Tree } from "./pixel.tsx";
-import JobCard, { KINDS, pay } from "./job-card.tsx";
+import { DOG, Sprite } from "./pixel.tsx";
+import Hero from "./hero.tsx";
+import JobCard, { KINDS, pay, type VaJob } from "./job-card.tsx";
 import TalkingDog from "./talking-dog.tsx";
 import JobSheet from "./job-sheet.tsx";
 
@@ -34,40 +35,31 @@ const PETALS = [
   { left: "71%", dur: 21, delay: 3 },
   { left: "90%", dur: 17, delay: 8 },
 ];
-const SPARKLES = [
-  { top: "18%", left: "12%", d: 0 },
-  { top: "30%", left: "86%", d: 0.5 },
-  { top: "58%", left: "22%", d: 1 },
-  { top: "12%", left: "70%", d: 0.3 },
-  { top: "52%", left: "80%", d: 0.8 },
-];
-
-export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
-  const now = useNow(snapshot ? new Date(snapshot.generatedAt).getTime() : 0);
+export default function Garden({ jobs, generatedAt }: { jobs: VaJob[]; generatedAt: string | null }) {
+  const now = useNow(generatedAt ? new Date(generatedAt).getTime() : 0);
   const [tab, setTab] = useState<Tab>("all");
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [byPay, setByPay] = useState(false);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
-  const [openJob, setOpenJob] = useState<Job | null>(null);
+  const [openJob, setOpenJob] = useState<VaJob | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [onlyNew, setOnlyNew] = useState(false);
+  const [undo, setUndo] = useState<{ id: string; was: StatusKind | null } | null>(null);
 
   // Her own list, separate from the internship tracker.
   const [statusJson, setStatusJson] = useStored("va-status", "{}");
   const statuses = useMemo(() => parseStatuses(statusJson), [statusJson]);
   const [prevVisit] = useStored("va-prev-visit", "");
   useEffect(() => {
-    if (!snapshot || sessionStorage.getItem("va-visit-rolled")) return;
+    if (!generatedAt || sessionStorage.getItem("va-visit-rolled")) return;
     sessionStorage.setItem("va-visit-rolled", "1");
     writeStored("va-prev-visit", localStorage.getItem("va-last-visit"));
     writeStored("va-last-visit", new Date().toISOString());
-  }, [snapshot]);
+  }, [generatedAt]);
 
-  // Risky posts are never shown here; she shouldn't have to judge that.
-  const jobs = useMemo(() => (snapshot?.jobs ?? []).filter((j) => j.track === "va" && j.credibility.level !== "low"), [snapshot]);
-  const isNew = (j: Job) => !!prevVisit && !!j.firstSeen && j.firstSeen > prevVisit;
+  const isNew = (j: VaJob) => !!prevVisit && !!j.firstSeen && j.firstSeen > prevVisit;
 
   // Back to the first page whenever what she's looking at changes.
   const viewKey = `${tab}|${[...filters].join()}|${byPay}|${q}|${onlyNew}`;
@@ -78,8 +70,15 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
   }
 
   function mark(id: string, s: StatusKind | null) {
+    // "Not for me" makes a job disappear, so always offer a way back in case she tapped it by accident.
+    setUndo(s === "hidden" ? { id, was: statuses[id]?.s ?? null } : null);
     setStatusJson(JSON.stringify(setStatus(statuses, id, s, new Date())));
   }
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 7000);
+    return () => clearTimeout(t);
+  }, [undo]);
 
   const counts = useMemo(() => {
     const c: Record<Tab, number> = { all: 0, tech: 0, admin: 0, marketing: 0, saved: 0 };
@@ -124,6 +123,9 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
     // Watch the size: the first measure can run before the page is revealed or the font loads, and resizing moves tabs.
     const ro = new ResizeObserver(() => setPill({ x: el.offsetLeft, w: el.offsetWidth }));
     ro.observe(el);
+    // On phones the tabs scroll sideways; bring the chosen one into view.
+    const strip = el.closest("[data-strip]");
+    strip?.scrollTo({ left: el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
     return () => ro.disconnect();
   }, [tab, counts]);
 
@@ -146,60 +148,41 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
     }
   }
 
+  // Deep in the list, a new tab or filter starts again from its first job instead of leaving her halfway down.
+  const toListTop = () => {
+    const el = document.getElementById("jobs");
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView();
+  };
+  const clearAll = () => {
+    setFilters(new Set());
+    setByPay(false);
+    setOnlyNew(false);
+    setQ("");
+  };
   const goTo = (t: Tab) => {
     setTab(t);
     document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
-    <div className="garden relative min-h-screen overflow-x-hidden">
+    <div className="garden relative min-h-screen overflow-x-clip">
       {PETALS.map((p, i) => (
         <span key={i} className="petal" style={{ left: p.left, animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s` }} aria-hidden />
       ))}
 
-      {/* Hero: a little pixel garden */}
-      <section className="sky relative overflow-hidden">
-        <span className="drift absolute top-[14%]" style={{ animationDuration: "70s", animationDelay: "-20s" }} aria-hidden>
-          <Sprite {...CLOUD} px={6} />
-        </span>
-        <span className="drift absolute top-[34%]" style={{ animationDuration: "95s", animationDelay: "-60s" }} aria-hidden>
-          <Sprite {...CLOUD} px={4} />
-        </span>
-        <span className="drift absolute top-[6%]" style={{ animationDuration: "120s", animationDelay: "-5s" }} aria-hidden>
-          <Sprite {...CLOUD} px={3} />
-        </span>
-        {SPARKLES.map((s, i) => (
-          <span key={i} className="twinkle absolute" style={{ top: s.top, left: s.left, animationDelay: `${s.d}s` }} aria-hidden>
-            <Sprite {...SPARKLE} px={3} />
-          </span>
-        ))}
-
-        <nav className="relative z-10 mx-auto flex max-w-5xl items-center justify-between px-5 pt-5">
-          <span className="flex items-center gap-2 font-display text-[22px] font-bold text-[var(--hot)]">
-            <Sprite {...HEART} px={3} /> VA Garden
-          </span>
-          <div className="flex items-center gap-3">
-            <Link href="/" className="hidden font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot)] sm:block">
-              Back to Radar
-            </Link>
-            <button onClick={() => goTo("saved")} className="px-btn hot h-10 px-4 text-[15px]">
-              My jobs {counts.saved > 0 && `(${counts.saved})`}
-            </button>
-          </div>
-        </nav>
-
-        <div className="relative z-10 mx-auto max-w-3xl px-5 pb-64 pt-10 text-center sm:pb-48 sm:pt-14">
-          <h1 className="font-display text-[44px] font-bold leading-[1.02] text-[var(--ink)] sm:text-[68px]">
-            Hi love,
-            <br />
-            <span className="text-[var(--hot)]">para sayo to.</span>
-          </h1>
-
-          <TalkingDog />
-
+      <Hero
+        action={
+          <button onClick={() => goTo("saved")} className="px-btn hot h-11 px-4 text-[15px]">
+            My jobs {counts.saved > 0 && `(${counts.saved})`}
+          </button>
+        }
+        dog={<TalkingDog />}
+        search={
           <form
+            role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              (document.activeElement as HTMLElement | null)?.blur(); // closes the phone keyboard so the results show
               goTo("all");
             }}
             className="px mx-auto mt-10 flex max-w-xl items-center gap-2 p-2 pl-4"
@@ -209,38 +192,29 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Try “social media”"
               aria-label="Search jobs"
-              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[var(--label-2)]"
+              enterKeyHint="search"
+              className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[var(--label-2)]"
             />
-            <button className="px-btn hot h-10 px-5 text-[16px]">Search</button>
+            <button className="px-btn hot h-11 px-5 text-[16px]">Search</button>
           </form>
-          <p className="mt-3 font-display text-[15px] text-[var(--label-2)]">
-            {counts.all.toLocaleString()} jobs ang naghihintay sayo
+        }
+        counter={
+          <>
+            {jobs.length ? `${counts.all.toLocaleString()} jobs ang naghihintay sayo` : "Balik ka maya-maya ha"}
             <span className="blink">_</span>
-          </p>
-        </div>
-
-        <span className="sway absolute bottom-6 left-[-30px] sm:left-[2%]" aria-hidden>
-          <Tree seed={1} px={7} />
-        </span>
-        <span className="sway absolute bottom-6 left-[18%] hidden md:block" style={{ animationDelay: "0.7s" }} aria-hidden>
-          <Tree seed={2} px={4} />
-        </span>
-        <span className="sway absolute bottom-6 right-[-20px] sm:right-[3%]" style={{ animationDelay: "1.2s" }} aria-hidden>
-          <Tree seed={3} px={6} />
-        </span>
-        <span className="sway absolute bottom-6 right-[20%] hidden md:block" style={{ animationDelay: "0.3s" }} aria-hidden>
-          <Tree seed={0} px={3} />
-        </span>
-        <PixelEdge color="var(--hot)" className="absolute inset-x-0 bottom-0 h-10 w-full" />
-      </section>
+          </>
+        }
+      />
 
       {/* Today, on the pink ground */}
       <section className="relative bg-[var(--hot)] pb-16 pt-6">
-        <p className="text-center font-display text-[15px] font-semibold tracking-[0.2em] text-white/90">MY PICKS FOR YOU TODAY</p>
+        <p className="px-5 text-center font-display text-[15px] font-semibold tracking-[0.2em] text-white/90">MY PICKS FOR YOU TODAY</p>
         <div className="mx-auto mt-6 max-w-3xl px-5">
           <div className="px p-5">
             <h2 className="font-display text-[22px] font-semibold">These look good for you</h2>
-            {best.length ? (
+            {jobs.length === 0 ? (
+              <p className="mt-3 text-[16px] text-[var(--label-2)]">I can’t load the jobs right now. They’ll be back here soon.</p>
+            ) : best.length ? (
               <ul className="mt-2">
                 {best.map((j) => (
                   <li key={j.id} className="border-b-2 border-dashed border-[var(--separator)] last:border-0">
@@ -265,7 +239,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
                   setOnlyNew(true);
                   goTo("all");
                 }}
-                className="px-btn mt-3 h-10 px-4 text-[15px]"
+                className="px-btn mt-3 h-11 px-4 text-[15px]"
               >
                 {newCount} new since you last checked
               </button>
@@ -277,8 +251,9 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
 
       {/* Jobs */}
       <main id="jobs" className="relative mx-auto max-w-5xl scroll-mt-2 px-5 pb-20 pt-10">
-        <div className="sticky top-0 z-20 -mx-5 bg-[var(--bg)]/95 px-5 pb-2 pt-3 backdrop-blur">
-          <div className="no-scrollbar overflow-x-auto pb-2">
+        {/* Only the tabs stick, so they stay reachable without eating the screen. Not sticky on sideways phones, where it would cover a third of the screen. */}
+        <div className="top-0 z-20 [@media(min-height:500px)]:sticky -mx-5 bg-[var(--bg)]/95 px-5 pb-1 pt-3 backdrop-blur">
+          <div data-strip className="no-scrollbar relative -mx-5 overflow-x-auto px-5 pb-2">
             <div className="px relative inline-flex min-w-[calc(100%-8px)] p-1" role="tablist">
               <span className="seg-indicator absolute inset-y-1 left-0 bg-[var(--hot)]" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />
               {TABS.map((t) => (
@@ -289,61 +264,88 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
                   }}
                   role="tab"
                   aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`px-tab relative z-10 h-10 flex-1 whitespace-nowrap px-4 text-[16px] font-semibold ${tab === t.id ? "text-white" : "text-[var(--label-2)] hover:text-[var(--hot)]"}`}
+                  onClick={() => {
+                    setTab(t.id);
+                    toListTop();
+                  }}
+                  className={`px-tab relative z-10 h-11 flex-1 whitespace-nowrap px-4 text-[16px] font-semibold ${tab === t.id ? "text-white" : "text-[var(--label-2)] hover:text-[var(--hot)]"}`}
                 >
                   {t.label} <span className="text-[13px] opacity-75">{counts[t.id]}</span>
                 </button>
               ))}
             </div>
           </div>
-          {tab !== "saved" && (
-            <div className="no-scrollbar flex items-center gap-3 overflow-x-auto py-1">
-              {FILTERS.map((f) => {
-                const on = filters.has(f.id);
-                return (
-                  <button
-                    key={f.id}
-                    aria-pressed={on}
-                    onClick={() => {
-                      const next = new Set(filters);
-                      if (on) next.delete(f.id);
-                      else next.add(f.id);
-                      setFilters(next);
-                    }}
-                    className="px-chip h-9 shrink-0 px-3 text-[15px]"
-                  >
-                    {f.label}
-                  </button>
-                );
-              })}
-              <button aria-pressed={byPay} onClick={() => setByPay(!byPay)} className="px-chip h-9 shrink-0 px-3 text-[15px]">
-                Highest pay first
-              </button>
-              {onlyNew && (
-                <button aria-pressed onClick={() => setOnlyNew(false)} className="px-chip h-9 shrink-0 px-3 text-[15px]">
-                  Only new ×
-                </button>
-              )}
-              {q && (
-                <button aria-pressed onClick={() => setQ("")} className="px-chip h-9 shrink-0 px-3 text-[15px]">
-                  “{q}” ×
-                </button>
-              )}
-            </div>
-          )}
         </div>
+        {tab !== "saved" && (
+          <div className="no-scrollbar -mx-5 flex items-center gap-3 overflow-x-auto px-5 py-1">
+            {FILTERS.map((f) => {
+              const on = filters.has(f.id);
+              return (
+                <button
+                  key={f.id}
+                  aria-pressed={on}
+                  onClick={() => {
+                    const next = new Set(filters);
+                    if (on) next.delete(f.id);
+                    else next.add(f.id);
+                    setFilters(next);
+                    toListTop();
+                  }}
+                  className="px-chip h-11 shrink-0 px-3 text-[15px]"
+                >
+                  {f.label}
+                </button>
+              );
+            })}
+            <button
+              aria-pressed={byPay}
+              onClick={() => {
+                setByPay(!byPay);
+                toListTop();
+              }}
+              className="px-chip h-11 shrink-0 px-3 text-[15px]"
+            >
+              Highest pay first
+            </button>
+            {onlyNew && (
+              <button aria-pressed onClick={() => setOnlyNew(false)} className="px-chip h-11 shrink-0 px-3 text-[15px]">
+                Only new ×
+              </button>
+            )}
+            {q && (
+              <button aria-pressed onClick={() => setQ("")} className="px-chip h-11 max-w-[60vw] shrink-0 truncate px-3 text-[15px]">
+                “{q}” ×
+              </button>
+            )}
+          </div>
+        )}
 
         {list.length === 0 ? (
           <div className="px mt-6 flex flex-col items-center p-10 text-center">
             <span className="bob block">
               <Sprite {...DOG} px={4} />
             </span>
-            <p className="mt-4 text-[17px]">{tab === "saved" ? "Tap Save on any job you like and it’ll wait for you here." : "Nothing matches that yet. Try another tab or turn off a filter."}</p>
+            <p className="mt-4 text-[17px]" role="status">
+              {jobs.length === 0
+                ? "I can’t load the jobs right now. Try again in a few minutes."
+                : tab === "saved"
+                  ? "Tap Save on any job you like and it’ll wait for you here."
+                  : "Nothing matches that yet."}
+            </p>
+            <button
+              onClick={() => {
+                if (jobs.length === 0) return window.location.reload();
+                clearAll();
+                setTab("all");
+              }}
+              className="px-btn hot mt-5 h-12 px-6 text-[16px]"
+            >
+              {jobs.length === 0 ? "Try again" : "Show me all the jobs"}
+            </button>
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-6 min-[700px]:grid-cols-2">
               {list.slice(0, shown).map((j, i) => (
                 <JobCard key={j.id} j={j} index={i} status={statuses[j.id]?.s} isNew={isNew(j)} now={now} onOpen={() => setOpenJob(j)} onStatus={(s) => mark(j.id, s)} />
               ))}
@@ -361,7 +363,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
           </>
         )}
 
-        <footer className="mt-16 grid gap-6 sm:grid-cols-[1fr_auto]">
+        <footer className="mt-16 grid gap-6 min-[700px]:grid-cols-[1fr_auto]">
           <div className="px px-butter p-6">
             <h2 className="font-display text-[20px] font-semibold">Please be careful</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-[var(--label-2)]">
@@ -372,11 +374,11 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
             </ul>
           </div>
           <div className="flex flex-col items-center justify-center gap-3">
-            <button onClick={lookForNewJobs} disabled={running} className="px-btn hot h-12 px-6 text-[16px]">
+            <button onClick={lookForNewJobs} disabled={running} aria-busy={running} className="px-btn hot h-12 px-6 text-[16px]">
               {running ? "Looking…" : "Look for new jobs"}
             </button>
-            {msg && <p className="max-w-[16rem] text-center text-[14px] text-[var(--label-2)]">{msg}</p>}
-            <Link href="/" className="font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot)] sm:hidden">
+            {msg && <p role="status" className="max-w-[16rem] text-center text-[14px] text-[var(--label-2)]">{msg}</p>}
+            <Link href="/" className="flex h-11 items-center px-3 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot)] sm:hidden">
               Back to Radar
             </Link>
           </div>
@@ -385,6 +387,16 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
 
       {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} now={now} onStatus={(s) => mark(openJob.id, s)} onClose={() => setOpenJob(null)} />}
 
+      {undo && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
+          <div className="px animate-pop-in pointer-events-auto flex items-center gap-4 p-2 pl-4 text-[16px]">
+            Okay, I hid that one.
+            <button onClick={() => mark(undo.id, undo.was)} className="px-btn h-11 px-4 text-[15px]">
+              Undo
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

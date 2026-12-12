@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { loadPageData } from "../data.ts";
 import Garden from "./garden";
+import GardenSkeleton from "./skeleton";
 
 export const metadata: Metadata = {
   title: "VA Garden",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function VaPage() {
   return (
-    <Suspense fallback={<p className="mx-auto max-w-5xl px-5 py-12 text-[17px]">Loading jobs…</p>}>
+    <Suspense fallback={<GardenSkeleton />}>
       <Jobs />
     </Suspense>
   );
@@ -18,15 +19,23 @@ export default function VaPage() {
 
 async function Jobs() {
   const { snapshot } = await loadPageData();
-  // Only VA jobs are shipped to this page, with postings trimmed: there are ~2k of them, and the full post is one
-  // tap away on the job site.
-  const va = snapshot
-    ? {
-        ...snapshot,
-        jobs: snapshot.jobs
-          .filter((j) => j.track === "va")
-          .map((j) => ({ ...j, description: j.description.slice(0, 900), companyInfo: undefined })),
-      }
-    : null;
-  return <Garden snapshot={va} />;
+  if (!snapshot) return <Garden jobs={[]} generatedAt={null} />;
+  // ~2k jobs go to her phone, so send only what the page shows. Risky posts are left out entirely: she shouldn't have
+  // to judge those. Postings are trimmed, the full one is a tap away on the job site.
+  const jobs = snapshot.jobs
+    .filter((j) => j.track === "va" && j.credibility.level !== "low")
+    .map(({ id, title, company, url, description, postedAt, firstSeen, score, va, credibility }) => ({
+      id,
+      title,
+      company,
+      url,
+      description: description.length > 900 ? `${description.slice(0, 900)}…` : description,
+      postedAt,
+      firstSeen,
+      score,
+      va,
+      trusted: credibility.level === "high",
+      redFlags: credibility.redFlags,
+    }));
+  return <Garden jobs={jobs} generatedAt={snapshot.generatedAt} />;
 }

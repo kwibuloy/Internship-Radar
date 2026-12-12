@@ -4,6 +4,12 @@ import { useState } from "react";
 import type { Job, VaKind } from "@/lib/types.ts";
 import type { StatusKind } from "@/lib/progress.ts";
 
+// Only what this page shows; page.tsx sends nothing else to the phone.
+export type VaJob = Pick<Job, "id" | "title" | "company" | "url" | "description" | "postedAt" | "firstSeen" | "score" | "va"> & {
+  trusted: boolean;
+  redFlags: string[];
+};
+
 // Each kind of job has its own color, so she can tell them apart at a glance.
 export const KINDS: Record<VaKind, { label: string; tag: string }> = {
   tech: { label: "Tech", tag: "bg-[#e9dcff] text-[#6a3ca3]" },
@@ -13,7 +19,7 @@ export const KINDS: Record<VaKind, { label: string; tag: string }> = {
 
 export const TYPE: Record<string, string> = { "full-time": "Full-time", "part-time": "Part-time", project: "Per project", unknown: "" };
 
-export function pay(j: Job) {
+export function pay(j: VaJob) {
   const usd = j.va?.payUsdHour;
   if (usd === undefined) return { text: "Ask about pay", known: false };
   const n = usd < 10 ? usd.toFixed(2).replace(/\.00$/, "") : String(Math.round(usd));
@@ -35,7 +41,7 @@ export default function JobCard({
   onOpen,
   onStatus,
 }: {
-  j: Job;
+  j: VaJob;
   status?: StatusKind;
   isNew: boolean;
   now: number;
@@ -55,9 +61,14 @@ export default function JobCard({
       <div className="flex flex-wrap items-center gap-2 font-display text-[14px] font-semibold">
         <span className={`px-2.5 py-0.5 ${kind.tag}`}>{kind.label}</span>
         {isNew && <span className="bg-[#d8f0df] px-2.5 py-0.5 text-[#2f7048]">New</span>}
-        {j.credibility.level === "high" && <span className="bg-[#eef6f0] px-2.5 py-0.5 text-[#2f7048]">Trusted company</span>}
+        {j.trusted && <span className="bg-[#eef6f0] px-2.5 py-0.5 text-[#2f7048]">Trusted company</span>}
       </div>
-      <h3 className="mt-3 line-clamp-2 text-[19px] font-bold leading-snug">{j.title}</h3>
+      <h3 className="mt-3 text-[19px] font-bold leading-snug">
+        {/* A real button so keyboards and screen readers can open the job; the click bubbles up to the card. */}
+        <button className="w-full text-left">
+          <span className="line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span>
+        </button>
+      </h3>
       {!j.company.startsWith("Employer on") && <p className="truncate text-[15px] text-[var(--label-2)]">{j.company}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -66,7 +77,7 @@ export default function JobCard({
         <span className="text-[13px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
       </div>
 
-      <div className="mt-auto flex gap-3 pt-5" onClick={(e) => e.stopPropagation()}>
+      <div className="mt-auto flex gap-4 pt-5" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={() => {
             if (!saved) setBurst(burst + 1);

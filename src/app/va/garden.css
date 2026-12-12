@@ -32,6 +32,17 @@
 .garden .px-tab,
 .garden .px-chip { font-family: var(--font-display), var(--font-body), sans-serif; }
 
+/* Pink behind the page too, so phones don't flash black when she pulls past the top or bottom. */
+html:has(.garden) { background: #fff0f5; }
+/* Touch screens: keep the page still behind an open job. */
+@media (hover: none) { html:has(.garden dialog[open]) { overflow: hidden; } }
+
+/* Keyboard focus: a square ring outside the pixel border. */
+.garden :is(a, button, input):focus-visible { outline: 3px solid var(--purple); outline-offset: 6px; border-radius: 0; }
+.garden input:focus-visible { outline: none; }
+.garden form:has(input:focus-visible) { outline: 3px solid var(--purple); outline-offset: 6px; }
+.garden [role="tab"]:focus-visible { outline-offset: -5px; }
+
 /* Faint pixel grid in the sky. */
 .garden .sky {
   background-color: var(--sky);
@@ -57,7 +68,9 @@
     var(--u) calc(var(--u) * 2) 0 0 var(--shade, rgb(194 54 108 / 0.35));
 }
 .garden .px.lift { transition: transform 160ms steps(2); }
-.garden .px.lift:hover { transform: translate(calc(var(--u) * -1), calc(var(--u) * -1)); }
+/* Real pointers only: on touch screens a hover sticks after the tap. */
+@media (hover: hover) { .garden .px.lift:hover { transform: translate(calc(var(--u) * -1), calc(var(--u) * -1)); } }
+.garden .px.lift:active { transform: translate(2px, 2px); }
 .garden .px-soft { --shade: rgb(122 40 72 / 0.18); }
 .garden .px-blush { background: var(--blush); }
 .garden .px-butter { background: #fff3cf; }
@@ -89,7 +102,7 @@
 }
 .garden .px-btn.hot { --face: var(--hot); --text: #fff; }
 .garden .px-btn.mint { --face: #7cc796; --text: #fff; }
-.garden .px-btn:disabled { opacity: 0.6; }
+.garden .px-btn:disabled { cursor: wait; filter: grayscale(0.5) brightness(1.1); }
 
 /* Tabs and chips. */
 .garden .px-tab { transition: color 200ms steps(2); }
@@ -148,7 +161,7 @@
 }
 
 /* Cards arrive one after another, in two chunky steps. */
-.garden .rise { animation: rise 360ms steps(3) both; }
+.garden .rise { animation: rise 360ms steps(3) backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 /* Burst of pixel squares when saving. */
@@ -171,15 +184,17 @@
 .garden .pop { animation: pop 300ms steps(3); }
 @keyframes pop { 50% { transform: scale(1.15); } }
 
-/* Collection: locked toys are grey until earned, then spring in. */
-.garden .locked svg { filter: grayscale(1) opacity(0.35); }
-.garden .spring-in { animation: spring 480ms steps(4); }
-@keyframes spring { 0% { transform: scale(0.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+/* Loading blocks: a chunky light band steps across, like an old game loading. */
+.garden .bone {
+  background: linear-gradient(90deg, var(--blush) 0 40%, #fff2f6 40% 60%, var(--blush) 60%) 0 0 / 250% 100%;
+  animation: bone 1.6s steps(12) infinite;
+}
+@keyframes bone { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 .garden .seg-indicator { transition: transform 300ms steps(4), width 300ms steps(4); }
 .garden ::selection { background: var(--hot); color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   .garden .petal, .garden .drift { display: none; }
-  .garden .twinkle, .garden .hop, .garden .bob, .garden .sway, .garden .float-up, .garden .blink, .garden .rise, .garden .spring-in, .garden .pop { animation: none; }
+  .garden .twinkle, .garden .hop, .garden .bob, .garden .sway, .garden .float-up, .garden .blink, .garden .rise, .garden .pop, .garden .bone { animation: none; }
 }
