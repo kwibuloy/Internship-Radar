@@ -184,7 +184,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
           </div>
         </nav>
 
-        <div className="relative z-10 mx-auto max-w-3xl px-5 pb-40 pt-10 text-center sm:pb-48 sm:pt-14">
+        <div className="relative z-10 mx-auto max-w-3xl px-5 pb-64 pt-10 text-center sm:pb-48 sm:pt-14">
           <h1 className="font-display text-[44px] font-bold leading-[1.02] text-[var(--ink)] sm:text-[68px]">
             Hi love,
             <br />
@@ -203,7 +203,7 @@ export default function Garden({ snapshot }: { snapshot: Snapshot | null }) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="What are you looking for? Like “social media”"
+              placeholder="Try “social media”"
               aria-label="Search jobs"
               className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[var(--label-2)]"
             />
