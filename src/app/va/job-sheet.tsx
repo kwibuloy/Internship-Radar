@@ -30,8 +30,19 @@ export default function JobSheet({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Listen for the dialog's own close event (Close button, backdrop, Escape, Android back). React's onClose prop
+  // sometimes missed it, which left the job "open" so tapping the same card again did nothing.
+  const closeRef = useRef(onClose);
   useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (!d.open) d.showModal();
+    const done = () => closeRef.current();
+    d.addEventListener("close", done);
+    return () => d.removeEventListener("close", done);
   }, []);
   const p = pay(j);
   const kind = KINDS[j.va?.kind ?? "admin"];
@@ -40,7 +51,6 @@ export default function JobSheet({
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       aria-label={j.title}
       className="garden m-0 mt-auto h-[90dvh] max-h-none w-full max-w-none animate-sheet-up border-t-4 border-[var(--ink)] p-0 text-[var(--label)] backdrop:bg-[#4a1d33]/30 sm:ml-auto sm:mr-0 sm:mt-0 sm:h-dvh sm:w-[480px] sm:border-l-4 sm:border-t-0"
