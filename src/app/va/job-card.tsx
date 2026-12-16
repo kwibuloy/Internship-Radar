@@ -81,19 +81,22 @@ export default function JobCard({
       </div>
 
       <div className="mt-auto flex gap-4 pt-5" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={() => {
-            if (!saved) setBurst(burst + 1);
-            onStatus(saved ? null : "saved");
-          }}
-          aria-pressed={saved}
-          className={`px-btn burst ${burst ? "go" : ""} ${saved ? "hot" : ""} h-11 flex-1 text-[16px]`}
-        >
-          <span key={burst} className={`inline-block ${burst ? "pop" : ""}`}>{saved ? "Saved" : "Save"}</span>
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-            <span key={`${burst}-${a}`} className="dot" style={{ ["--a" as string]: `${a}deg` }} />
-          ))}
-        </button>
+        {/* Once she applied, the job stays on her list anyway, so Save steps aside instead of looking un-saved. */}
+        {!applied && (
+          <button
+            onClick={() => {
+              if (!saved) setBurst(burst + 1);
+              onStatus(saved ? null : "saved");
+            }}
+            aria-pressed={saved}
+            className={`px-btn burst ${burst ? "go" : ""} ${saved ? "hot" : ""} h-11 flex-1 text-[16px]`}
+          >
+            <span key={burst} className={`inline-block ${burst ? "pop" : ""}`}>{saved ? "Saved" : "Save"}</span>
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+              <span key={`${burst}-${a}`} className="dot" style={{ ["--a" as string]: `${a}deg` }} />
+            ))}
+          </button>
+        )}
         <button onClick={() => onStatus(applied ? null : "applied")} aria-pressed={applied} className={`px-btn ${applied ? "mint" : ""} h-11 flex-1 text-[16px]`}>
           {applied ? "Applied" : "I applied"}
         </button>

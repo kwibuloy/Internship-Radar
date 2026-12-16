@@ -104,9 +104,12 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
   }
 
   function mark(job: VaJob, s: StatusKind | null) {
-    // These make a job disappear, so always offer a way back in case she tapped by accident.
-    const text = s === "hidden" ? "Okay, I hid that one." : !s && gone(job) ? "Okay, it’s off your list." : null;
-    setUndo(text ? { job, was: statuses[job.id], text } : null);
+    // Hiding or un-marking a job can make it disappear (and forgets when she applied), so always offer a way back
+    // in case she tapped by accident.
+    const was = statuses[job.id];
+    const text =
+      s === "hidden" ? "Okay, I hid that one." : !s && was?.appliedAt ? "Okay, I unmarked it." : !s && (gone(job) || tab === "saved") ? "Okay, it’s off your list." : null;
+    setUndo(text ? { job, was, text } : null);
     setStatusJson(JSON.stringify(setStatus(statuses, job.id, s, new Date())));
   }
   function takeBack({ job, was }: { job: VaJob; was?: StatusEntry }) {
