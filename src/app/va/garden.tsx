@@ -253,7 +253,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
 
       {/* Today, on the pink ground */}
       <section className="relative bg-[var(--hot)] pb-16 pt-6">
-        <p className="px-5 text-center font-display text-[15px] font-semibold tracking-[0.2em] text-white/90">MY PICKS FOR YOU TODAY</p>
+        <p className="px-5 text-center font-display text-[19px] font-bold tracking-[0.2em] text-white">MY PICKS FOR YOU TODAY</p>
         <div className="mx-auto mt-6 max-w-3xl px-5">
           <div className="px p-5">
             <h2 className="font-display text-[22px] font-semibold">These look good for you</h2>
@@ -265,12 +265,12 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
                   <li key={j.id} className="border-b-2 border-dashed border-[var(--separator)] last:border-0">
                     <button onClick={() => setOpenJob(j)} className="group flex w-full items-center gap-3 py-3 text-left">
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 text-[17px] font-bold group-hover:text-[var(--hot)]">{j.title}</span>
+                        <span className="line-clamp-1 text-[17px] font-bold group-hover:text-[var(--hot-deep)]">{j.title}</span>
                         <span className="text-[14px] text-[var(--label-2)]">
                           {KINDS[j.va?.kind ?? "admin"].label} · {pay(j).text}
                         </span>
                       </span>
-                      <span className="font-display text-[18px] text-[var(--hot)] transition-transform group-hover:translate-x-1">→</span>
+                      <span className="font-display text-[18px] text-[var(--hot-deep)] transition-transform group-hover:translate-x-1">→</span>
                     </button>
                   </li>
                 ))}
@@ -300,7 +300,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
         <div className="top-0 z-20 [@media(min-height:500px)]:sticky -mx-5 bg-[var(--bg)]/95 px-5 pb-1 pt-3 backdrop-blur">
           <div data-strip className="no-scrollbar relative -mx-5 overflow-x-auto px-5 pb-2">
             <div className="px relative inline-flex min-w-[calc(100%-8px)] p-1" role="tablist">
-              <span className="seg-indicator absolute inset-y-1 left-0 bg-[var(--hot)]" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />
+              <span className="seg-indicator absolute inset-y-1 left-0 bg-[var(--hot-deep)]" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -313,7 +313,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
                     setTab(t.id);
                     toListTop();
                   }}
-                  className={`px-tab relative z-10 h-11 flex-1 whitespace-nowrap px-4 text-[16px] font-semibold ${tab === t.id ? "text-white" : "text-[var(--label-2)] hover:text-[var(--hot)]"}`}
+                  className={`px-tab relative z-10 h-11 flex-1 whitespace-nowrap px-4 text-[16px] font-semibold ${tab === t.id ? "text-white" : "text-[var(--label-2)] hover:text-[var(--hot-deep)]"}`}
                 >
                   {t.label} <span className="text-[13px] opacity-75">{counts[t.id]}</span>
                 </button>
@@ -423,7 +423,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
               {running ? "Looking…" : "Look for new jobs"}
             </button>
             {msg && <p role="status" className="max-w-[16rem] text-center text-[14px] text-[var(--label-2)]">{msg}</p>}
-            <Link href="/" className="flex h-11 items-center px-3 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot)] sm:hidden">
+            <Link href="/" className="flex h-11 items-center px-3 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot-deep)] sm:hidden">
               Back to Radar
             </Link>
           </div>

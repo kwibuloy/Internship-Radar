@@ -36,7 +36,7 @@ export default function Hero({ action, dog, search, counter }: { action: React.R
           <Sprite {...HEART} px={3} /> VA Garden
         </span>
         <div className="flex items-center gap-3">
-          <Link href="/" className="hidden h-11 items-center px-2 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot)] sm:flex">
+          <Link href="/" className="hidden h-11 items-center px-2 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot-deep)] sm:flex">
             Back to Radar
           </Link>
           {action}

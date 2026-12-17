@@ -100,7 +100,7 @@ html:has(.garden) { background: #fff0f5; }
     0 var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 0 var(--ink),
     inset 0 var(--u) 0 0 rgb(0 0 0 / 0.1);
 }
-.garden .px-btn.hot { --face: var(--hot); --text: #fff; }
+.garden .px-btn.hot { --face: var(--hot-deep); --text: #fff; }
 .garden .px-btn.mint { --face: #7cc796; --text: #fff; }
 .garden .px-btn:disabled { cursor: wait; filter: grayscale(0.5) brightness(1.1); }
 
@@ -111,7 +111,7 @@ html:has(.garden) { background: #fff0f5; }
   box-shadow: 3px 0 0 0 var(--ink), -3px 0 0 0 var(--ink), 0 3px 0 0 var(--ink), 0 -3px 0 0 var(--ink);
   transition: background-color 150ms steps(2), color 150ms steps(2);
 }
-.garden .px-chip[aria-pressed="true"] { background: var(--hot); color: #fff; }
+.garden .px-chip[aria-pressed="true"] { background: var(--hot-deep); color: #fff; }
 
 /* Pay tag: pixel ribbon with a stepped tail. */
 .garden .pay {
@@ -121,10 +121,10 @@ html:has(.garden) { background: #fff0f5; }
   font-family: var(--font-display), var(--font-body), sans-serif;
   font-weight: 700;
   color: #fff;
-  background: var(--hot);
+  background: var(--hot-deep);
   clip-path: polygon(0 0, 100% 0, 100% 25%, calc(100% - 4px) 25%, calc(100% - 4px) 37.5%, calc(100% - 8px) 37.5%, calc(100% - 8px) 62.5%, calc(100% - 4px) 62.5%, calc(100% - 4px) 75%, 100% 75%, 100% 100%, 0 100%);
 }
-.garden .pay.muted { background: #c99aae; }
+.garden .pay.muted { background: #f6d3e1; color: var(--ink); }
 
 /* Hero motion. Movement uses steps() so it feels like a sprite animation. */
 .garden .drift { animation: drift linear infinite; }

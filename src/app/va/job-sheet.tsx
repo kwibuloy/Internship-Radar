@@ -95,7 +95,7 @@ export default function JobSheet({
                   <li key={x.s} className="relative">
                     <button onClick={() => onStatus(status === x.s ? null : x.s)} aria-pressed={status === x.s} className="flex w-full flex-col items-center gap-2">
                       <span className={`px-btn flex h-9 w-9 items-center justify-center text-[15px] ${done ? "hot" : ""}`}>{i + 1}</span>
-                      <span className={`font-display text-[13px] font-semibold sm:text-[14px] ${done ? "text-[var(--hot)]" : "text-[var(--label-2)]"}`}>{x.label}</span>
+                      <span className={`font-display text-[13px] font-semibold sm:text-[14px] ${done ? "text-[var(--hot-deep)]" : "text-[var(--label-2)]"}`}>{x.label}</span>
                     </button>
                   </li>
                 );

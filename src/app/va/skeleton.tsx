@@ -24,7 +24,7 @@ export default function GardenSkeleton() {
         />
 
         <section className="bg-[var(--hot)] pb-16 pt-6">
-          <p className="px-5 text-center font-display text-[15px] font-semibold tracking-[0.2em] text-white/90">MY PICKS FOR YOU TODAY</p>
+          <p className="px-5 text-center font-display text-[19px] font-bold tracking-[0.2em] text-white">MY PICKS FOR YOU TODAY</p>
           <div className="mx-auto mt-6 max-w-3xl px-5">
             <div className="px p-5">
               <Bone className="h-7 w-56" />
