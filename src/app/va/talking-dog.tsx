@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DOG, HEART, Sprite } from "./pixel.tsx";
 
-// What the Shih Tzu says. Taglish, sweet, a little makulit. Tap the dog (or wait) for the next line.
+// What the Shih Tzu says. Taglish, sweet, a little makulit. Tap the dog for the next line.
 const LINES = [
   "Arf! Hi love! Tara, hanap tayo ng work mo!",
   "Pag may bet ka, pindutin mo lang yung Save ha.",
@@ -47,20 +47,19 @@ export function DogStage({ children, onTap }: { children: React.ReactNode; onTap
 }
 
 export default function TalkingDog() {
+  // The first line is there in full from the start, so she can read it straight away. A new line comes only when
+  // she taps the dog, then types itself out.
   const [line, setLine] = useState(0);
-  const [typed, setTyped] = useState(0);
+  const [typed, setTyped] = useState(LINES[0].length);
   const text = LINES[line];
+  const typing = typed < text.length;
 
-  // Type the line out letter by letter, then move on to the next one after a pause. No typing for reduced motion.
   useEffect(() => {
-    if (typed < text.length) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const t = setTimeout(() => setTyped(still ? text.length : typed + 1), 28);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => next(), 6000);
+    if (!typing) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => setTyped(still ? text.length : typed + 1), 28);
     return () => clearTimeout(t);
-  }, [typed, text]);
+  }, [typed, text, typing]);
 
   function next() {
     setLine((l) => (l + 1) % LINES.length);
@@ -71,9 +70,11 @@ export default function TalkingDog() {
     <DogStage onTap={next}>
       <span aria-hidden>
         {text.slice(0, typed)}
-        <span className="blink">▌</span>
+        {typing && <span className="blink">▌</span>}
       </span>
-      <span className="sr-only">{text}</span>
+      <span className="sr-only" aria-live="polite">
+        {text}
+      </span>
     </DogStage>
   );
 }
