@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DOG, HEART, Sprite } from "./pixel.tsx";
+import { DOG, Sprite } from "./pixel.tsx";
 
 // What the Shih Tzu says. Taglish, sweet, a little makulit. Tap the dog for the next line.
 const LINES = [
@@ -15,7 +15,7 @@ const LINES = [
   "Arf arf! (Ibig sabihin: proud kami sayo.)",
 ];
 
-// The bubble, the dog and the hearts. Every line is laid out invisibly in the same spot, so the bubble is always
+// The bubble and the dog. Every line is laid out invisibly in the same spot, so the bubble is always
 // as tall as the longest one and the page below never moves while she reads.
 export function DogStage({ children, onTap }: { children: React.ReactNode; onTap?: () => void }) {
   const Tap = onTap ? "button" : "div";
@@ -36,12 +36,6 @@ export function DogStage({ children, onTap }: { children: React.ReactNode; onTap
       <Tap onClick={onTap} className="hop block" aria-label={onTap ? "Pet the dog for another message" : undefined}>
         <Sprite {...DOG} px={6} />
       </Tap>
-      <span className="float-up pointer-events-none absolute bottom-8 left-2 sm:-left-8" aria-hidden>
-        <Sprite {...HEART} px={2} />
-      </span>
-      <span className="float-up pointer-events-none absolute bottom-10 right-2 sm:-right-8" style={{ animationDelay: "1.6s" }} aria-hidden>
-        <Sprite {...HEART} px={2} />
-      </span>
     </div>
   );
 }

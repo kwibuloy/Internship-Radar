@@ -15,7 +15,7 @@ export default function GardenSkeleton() {
           action={<Bone className="m-1 h-11 w-[86px]" />}
           dog={<DogStage>Wait lang love, kinukuha ko pa yung jobs mo...</DogStage>}
           search={
-            <div className="px mx-auto mt-10 flex max-w-xl items-center gap-2 p-2 pl-4">
+            <div className="px mx-auto mt-6 flex max-w-xl items-center gap-2 p-2 pl-4">
               <Bone className="my-1 h-11 flex-1" />
               <Bone className="my-1 h-11 w-[93px]" />
             </div>
@@ -23,7 +23,7 @@ export default function GardenSkeleton() {
           counter={<Bone className="mx-auto h-[22px] w-48" />}
         />
 
-        <section className="bg-[var(--hot)] pb-16 pt-6">
+        <section className="bg-[var(--hot)] pb-10 pt-6">
           <p className="px-5 text-center font-display text-[19px] font-bold tracking-[0.2em] text-white">MY PICKS FOR YOU TODAY</p>
           <div className="mx-auto mt-6 max-w-3xl px-5">
             <div className="px p-5">

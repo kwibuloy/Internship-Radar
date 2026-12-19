@@ -137,28 +137,8 @@ html:has(.garden) { background: #fff0f5; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 .garden .sway { transform-origin: 50% 100%; animation: sway 3s steps(4) infinite; }
 @keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
-.garden .float-up { animation: float-up 3.2s steps(8) infinite; }
-@keyframes float-up { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
 .garden .blink { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-
-/* Falling pixel petals. */
-.garden .petal {
-  position: fixed;
-  top: -20px;
-  z-index: 0;
-  width: 8px;
-  height: 8px;
-  pointer-events: none;
-  background: var(--pink);
-  box-shadow: 8px 0 0 #ffc2d6, 0 8px 0 var(--hot);
-  animation: petal-fall linear infinite;
-}
-@keyframes petal-fall {
-  0% { transform: translate(0, -20px) rotate(0); opacity: 0; }
-  10% { opacity: 1; }
-  100% { transform: translate(-40px, 106vh) rotate(270deg); opacity: 0; }
-}
 
 /* Cards arrive one after another, in two chunky steps. */
 .garden .rise { animation: rise 360ms steps(3) backwards; }
@@ -195,6 +175,6 @@ html:has(.garden) { background: #fff0f5; }
 .garden ::selection { background: var(--hot); color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
-  .garden .petal, .garden .drift { display: none; }
-  .garden .twinkle, .garden .hop, .garden .bob, .garden .sway, .garden .float-up, .garden .blink, .garden .rise, .garden .pop, .garden .bone { animation: none; }
+  .garden .drift { display: none; }
+  .garden .twinkle, .garden .hop, .garden .bob, .garden .sway, .garden .blink, .garden .rise, .garden .pop, .garden .bone { animation: none; }
 }

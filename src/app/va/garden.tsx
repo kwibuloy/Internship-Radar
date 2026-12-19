@@ -28,13 +28,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "pay5", label: "$5+ an hour" },
 ];
 const PAGE = 24;
-const PETALS = [
-  { left: "8%", dur: 14, delay: 0 },
-  { left: "27%", dur: 19, delay: 6 },
-  { left: "49%", dur: 16, delay: 11 },
-  { left: "71%", dur: 21, delay: 3 },
-  { left: "90%", dur: 17, delay: 8 },
-];
 
 function parseKept(json: string): Record<string, VaJob> {
   try {
@@ -211,10 +204,6 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
 
   return (
     <div className="garden relative min-h-screen overflow-x-clip">
-      {PETALS.map((p, i) => (
-        <span key={i} className="petal" style={{ left: p.left, animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s` }} aria-hidden />
-      ))}
-
       <Hero
         action={
           <button onClick={() => goTo("saved")} className="px-btn hot h-11 px-4 text-[15px]">
@@ -230,7 +219,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
               (document.activeElement as HTMLElement | null)?.blur(); // closes the phone keyboard so the results show
               goTo("all");
             }}
-            className="px mx-auto mt-10 flex max-w-xl items-center gap-2 p-2 pl-4"
+            className="px mx-auto mt-6 flex max-w-xl items-center gap-2 p-2 pl-4"
           >
             <input
               value={q}
@@ -246,13 +235,12 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
         counter={
           <>
             {jobs.length ? `${counts.all.toLocaleString()} jobs ang naghihintay sayo` : "Balik ka maya-maya ha"}
-            <span className="blink">_</span>
           </>
         }
       />
 
       {/* Today, on the pink ground */}
-      <section className="relative bg-[var(--hot)] pb-16 pt-6">
+      <section className="relative bg-[var(--hot)] pb-10 pt-6">
         <p className="px-5 text-center font-display text-[19px] font-bold tracking-[0.2em] text-white">MY PICKS FOR YOU TODAY</p>
         <div className="mx-auto mt-6 max-w-3xl px-5">
           <div className="px p-5">
@@ -278,6 +266,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
             ) : (
               <p className="mt-3 text-[16px] text-[var(--label-2)]">You’ve gone through all my picks. I’ll have new ones tomorrow.</p>
             )}
+            <p className="mt-3 text-[14px] text-[var(--label-2)]">Tandaan: walang totoong employer na maniningil sayo. Pag may hiningan ka ng bayad, scam yan.</p>
             {newCount > 0 && (
               <button
                 onClick={() => {
