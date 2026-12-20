@@ -16,9 +16,9 @@ type Tab = "all" | VaKind | "saved";
 type Filter = "part" | "full" | "pay5";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "all", label: "All jobs" },
+  { id: "all", label: "All" },
   { id: "tech", label: "Tech" },
-  { id: "admin", label: "Office & support" },
+  { id: "admin", label: "Office" },
   { id: "marketing", label: "Marketing" },
   { id: "saved", label: "My jobs" },
 ];
@@ -48,8 +48,6 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [openJob, setOpenJob] = useState<VaJob | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
   const [onlyNew, setOnlyNew] = useState(false);
   const [undo, setUndo] = useState<{ job: VaJob; was?: StatusEntry; text: string } | null>(null);
 
@@ -167,25 +165,6 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
     return () => ro.disconnect();
   }, [tab, counts]);
 
-  async function lookForNewJobs() {
-    setRunning(true);
-    setMsg("Looking for new ones… give me about a minute.");
-    try {
-      const res = await fetch("/api/search", { method: "POST" });
-      const data = await res.json();
-      if (data.cooldown) {
-        setMsg("These are already the newest ones. Check again in a bit.");
-        return;
-      }
-      if (!res.ok) throw new Error();
-      window.location.reload();
-    } catch {
-      setMsg("Something went wrong on my end. Try again in a few minutes.");
-    } finally {
-      setRunning(false);
-    }
-  }
-
   // Deep in the list, a new tab or filter starts again from its first job instead of leaving her halfway down.
   const toListTop = () => {
     const el = document.getElementById("jobs");
@@ -287,7 +266,8 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
       <main id="jobs" className="relative mx-auto max-w-5xl scroll-mt-2 px-5 pb-20 pt-10">
         {/* Only the tabs stick, so they stay reachable without eating the screen. Not sticky on sideways phones, where it would cover a third of the screen. */}
         <div className="top-0 z-20 [@media(min-height:500px)]:sticky -mx-5 bg-[var(--bg)]/95 px-5 pb-1 pt-3 backdrop-blur">
-          <div data-strip className="no-scrollbar relative -mx-5 overflow-x-auto px-5 pb-2">
+          {/* On phones the last tabs fade at the edge, a hint that the strip scrolls sideways. */}
+          <div data-strip className="no-scrollbar relative -mx-5 overflow-x-auto px-5 pb-2 [mask-image:linear-gradient(90deg,#000_85%,transparent)] min-[560px]:[mask-image:none]">
             <div className="px relative inline-flex min-w-[calc(100%-8px)] p-1" role="tablist">
               <span className="seg-indicator absolute inset-y-1 left-0 bg-[var(--hot-deep)]" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />
               {TABS.map((t) => (
@@ -408,10 +388,6 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
             </ul>
           </div>
           <div className="flex flex-col items-center justify-center gap-3">
-            <button onClick={lookForNewJobs} disabled={running} aria-busy={running} className="px-btn hot h-12 px-6 text-[16px]">
-              {running ? "Looking…" : "Look for new jobs"}
-            </button>
-            {msg && <p role="status" className="max-w-[16rem] text-center text-[14px] text-[var(--label-2)]">{msg}</p>}
             <Link href="/" className="flex h-11 items-center px-3 font-display text-[15px] text-[var(--label-2)] hover:text-[var(--hot-deep)] sm:hidden">
               Back to Radar
             </Link>
