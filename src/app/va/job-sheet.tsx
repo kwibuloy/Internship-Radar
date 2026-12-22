@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { StatusKind } from "@/lib/progress.ts";
-import { KINDS, TYPE, pay, posted, type VaJob } from "./job-card.tsx";
+import { KINDS, TYPE, pay, posted, site, type VaJob } from "./job-card.tsx";
 
 const STEPS: { s: StatusKind; label: string }[] = [
   { s: "saved", label: "Saved" },
@@ -83,25 +83,16 @@ export default function JobSheet({
             </p>
           )}
 
-          <section className="px px-soft p-4 sm:p-5">
-            <h3 className="font-display text-[19px] font-semibold">Where you are with this job</h3>
-            <p className="text-[14px] text-[var(--label-2)]">Tap a step so you can keep track.</p>
-            <ol className="relative mt-4 grid grid-cols-4 gap-1 sm:gap-2">
-              <span className="absolute left-[12.5%] right-[12.5%] top-[22px] h-1 bg-[var(--blush)]" aria-hidden />
-              <span className="absolute left-[12.5%] top-[22px] h-1 bg-[var(--hot)] transition-all duration-500" style={{ width: current > 0 ? `${(current / 3) * 75}%` : 0 }} aria-hidden />
-              {STEPS.map((x, i) => {
-                const done = current >= i;
-                return (
-                  <li key={x.s} className="relative">
-                    <button onClick={() => onStatus(status === x.s ? null : x.s)} aria-pressed={status === x.s} className="flex w-full flex-col items-center gap-2">
-                      <span className={`px-btn flex h-9 w-9 items-center justify-center text-[15px] ${done ? "hot" : ""}`}>{i + 1}</span>
-                      <span className={`font-display text-[13px] font-semibold sm:text-[14px] ${done ? "text-[var(--hot-deep)]" : "text-[var(--label-2)]"}`}>{x.label}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
+          {j.redFlags.length > 0 ? (
+            <p className="bg-[#fde7ec] p-4 text-[15px] text-[var(--red)]">
+              <strong>Be careful with this one:</strong> {j.redFlags.join("; ")}. A real employer will never ask you to pay for anything.
+            </p>
+          ) : (
+            <p className="px px-butter px-soft p-4 text-[15px]">
+              <strong>Quick reminder:</strong> a real employer will never ask you to pay for anything. Don’t send your ID or bank details until
+              you’ve signed a contract.
+            </p>
+          )}
 
           {j.description ? (
             <section>
@@ -115,17 +106,30 @@ export default function JobSheet({
             <p className="text-[var(--label-2)]">They didn’t write much here. Tap Apply to see the full post on their site.</p>
           )}
 
-          {j.redFlags.length > 0 && <p className="bg-[#fde7ec] p-4 text-[15px] text-[var(--red)]">Be careful with this one: {j.redFlags.join("; ")}.</p>}
-
-          <p className="px px-butter px-soft p-4 text-[15px]">
-            <strong>Quick reminder:</strong> a real employer will never ask you to pay for anything. Don’t send your ID or bank details until
-            you’ve signed a contract, and tell me if something feels off.
-          </p>
+          <section className="px px-soft p-4 sm:p-5">
+            <h3 className="font-display text-[19px] font-semibold">Where you are with this job</h3>
+            <p className="text-[14px] text-[var(--label-2)]">Tap a step so you can keep track.</p>
+            <ol className="relative mt-4 grid grid-cols-4 gap-1 sm:gap-2">
+              <span className="absolute left-[12.5%] right-[12.5%] top-[22px] h-1 bg-[var(--blush)]" aria-hidden />
+              <span className="absolute left-[12.5%] top-[22px] h-1 bg-[var(--hot)] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: current > 0 ? `${(current / 3) * 75}%` : 0 }} aria-hidden />
+              {STEPS.map((x, i) => {
+                const done = current >= i;
+                return (
+                  <li key={x.s} className="relative">
+                    <button onClick={() => onStatus(status === x.s ? null : x.s)} aria-pressed={status === x.s} className="flex w-full flex-col items-center gap-2">
+                      <span className={`px-btn flex h-9 w-9 items-center justify-center text-[15px] ${done ? "hot" : ""}`}>{i + 1}</span>
+                      <span className={`font-display text-[13px] font-semibold sm:text-[14px] ${done ? "text-[var(--hot-deep)]" : "text-[var(--label-2)]"}`}>{x.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
         </div>
 
         <footer className="flex gap-4 border-t-4 border-[var(--ink)] bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 [@media(max-height:500px)]:py-2">
           <a href={j.url} target="_blank" rel="noreferrer" className="px-btn hot flex h-12 flex-1 items-center justify-center px-2 text-center text-[16px] leading-tight sm:text-[17px]">
-            {gone ? "Check the post" : "Apply on the job site"}
+            {gone ? "Check the post" : site(j.url) ? `Apply on ${site(j.url)}` : "Apply on the job site"}
           </a>
           <button
             onClick={() => {

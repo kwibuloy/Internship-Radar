@@ -26,6 +26,27 @@ export function pay(j: VaJob) {
   return { text: `$${n} an hour`, known: true };
 }
 
+// Which site a job lives on, by its address, so she knows where Apply takes her.
+const SITES: [RegExp, string][] = [
+  [/onlinejobs\.ph/, "OnlineJobs.ph"],
+  [/himalayas\.app/, "Himalayas"],
+  [/jobstreet/, "JobStreet"],
+  [/kalibrr/, "Kalibrr"],
+  [/weworkremotely/, "We Work Remotely"],
+  [/remotive/, "Remotive"],
+  [/workable/, "Workable"],
+  [/prosple/, "Prosple"],
+];
+export function site(url: string) {
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+  return SITES.find(([re]) => re.test(host))?.[1] ?? host;
+}
+
 export function posted(iso: string | undefined, now: number) {
   if (!iso) return "";
   const d = Math.round((now - new Date(iso).getTime()) / 86400000);
