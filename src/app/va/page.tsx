@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { loadPageData } from "../data.ts";
+import { payRange } from "@/lib/va.ts";
 import Garden from "./garden";
 import GardenSkeleton from "./skeleton";
 
@@ -34,6 +35,8 @@ async function Jobs() {
       firstSeen,
       score,
       va,
+      payLo: payRange(va?.payText)?.lo,
+      payHi: payRange(va?.payText)?.hi,
       trusted: credibility.level === "high",
       redFlags: credibility.redFlags,
     }));

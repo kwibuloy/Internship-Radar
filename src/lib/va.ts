@@ -79,6 +79,12 @@ const UNITS: [RegExp, string][] = [
 // is weekly). Without a currency, amounts are read the way Philippine boards write them: ≤50 is $/hour, up to
 // 5,000 is $/month, and anything bigger is pesos.
 export function payUsdHour(text: string | undefined): number | undefined {
+  return payRange(text)?.usd;
+}
+
+// The same reading, keeping both ends of a range (in US$/hour) so the page can show "$8-15 an hour" as the post
+// says instead of one made-up middle figure.
+export function payRange(text: string | undefined): { usd: number; lo: number; hi: number } | undefined {
   if (!text) return undefined;
   const s = text.toLowerCase().replace(/(\d),\s?(?=\d{3}(?!\d))/g, "$1");
   const m = s.match(PAY_RE);
@@ -99,9 +105,12 @@ export function payUsdHour(text: string | undefined): number | undefined {
   if (!u) u = amount <= 50 ? "hour" : "month"; // "$8" or "6.00" alone means per hour
   if (rate === undefined) return undefined;
   const perHour = { hour: 1, day: 1 / 8, week: 1 / 40, month: 1 / 160, year: 1 / 2080, "": 1 / 160 }[u] ?? 1 / 160;
-  const usd = amount * rate * perHour;
-  return usd > 0.3 && usd < 200 ? Math.round(usd * 100) / 100 : undefined;
+  const r2 = (n: number) => Math.round(n * rate! * perHour * 100) / 100;
+  const usd = r2(amount);
+  return usd > 0.3 && usd < 200 ? { usd, lo: r2(lo), hi: r2(hi) } : undefined;
 }
+
+export const PESOS_PER_USD = PHP_PER_USD;
 
 function payFromText(text: string) {
   const m = text.match(/(?:usd|\$|php|₱)\s?\d[\d,.]*(?:\s?k)?(?:\s?(?:-|to|–)\s?(?:usd|\$|php|₱)?\s?\d[\d,.]*(?:\s?k)?)?\s?(?:\/|per|an?|each)\s?(?:hour|hr|month|mo|week|day|year)/i);

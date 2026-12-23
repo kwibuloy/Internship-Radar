@@ -8,6 +8,8 @@ import type { StatusKind } from "@/lib/progress.ts";
 export type VaJob = Pick<Job, "id" | "title" | "company" | "url" | "description" | "postedAt" | "firstSeen" | "score" | "va"> & {
   trusted: boolean;
   redFlags: string[];
+  payLo?: number; // both ends of the pay range the post gives, in US$/hour
+  payHi?: number;
 };
 
 // Each kind of job has its own color, so she can tell them apart at a glance.
@@ -19,11 +21,21 @@ export const KINDS: Record<VaKind, { label: string; tag: string }> = {
 
 export const TYPE: Record<string, string> = { "full-time": "Full-time", "part-time": "Part-time", project: "Per project", unknown: "" };
 
+const PESOS = 58; // same rate as src/lib/va.ts
+const usd = (n: number) => (n < 10 ? n.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1") : String(Math.round(n)));
+const pesoMonth = (n: number) => `₱${Math.round((n * 160 * PESOS) / 1000)}k`;
+
+// Pay the way the post gives it (a range stays a range), plus what that is a month in pesos, since that's how
+// she thinks about salary. Monthly assumes full-time hours.
 export function pay(j: VaJob) {
-  const usd = j.va?.payUsdHour;
-  if (usd === undefined) return { text: "Ask about pay", known: false };
-  const n = usd < 10 ? usd.toFixed(2).replace(/\.00$/, "") : String(Math.round(usd));
-  return { text: `$${n} an hour`, known: true };
+  const mid = j.va?.payUsdHour;
+  if (mid === undefined) return { text: "Pay not stated", known: false, month: "" };
+  const lo = j.payLo ?? mid;
+  const hi = j.payHi ?? mid;
+  if (hi > lo * 3) return { text: `$${usd(lo)}+ an hour`, known: true, month: `about ${pesoMonth(lo)}+ a month full-time` };
+  if (hi > lo * 1.05)
+    return { text: `$${usd(lo)}–${usd(hi)} an hour`, known: true, month: `about ${pesoMonth(lo)}–${pesoMonth(hi).slice(1)} a month full-time` };
+  return { text: `$${usd(mid)} an hour`, known: true, month: `about ${pesoMonth(mid)} a month full-time` };
 }
 
 // Which site a job lives on, by its address, so she knows where Apply takes her.
@@ -97,6 +109,7 @@ export default function JobCard({
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className={`pay text-[16px] ${p.known ? "" : "muted"}`}>{p.text}</span>
+        {p.month && <span className="order-last -mt-1 w-full text-[14px] text-[var(--label-2)]">{p.month}</span>}
         {type && <span className="text-[15px] font-bold">{type}</span>}
         <span className="text-[13px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
       </div>

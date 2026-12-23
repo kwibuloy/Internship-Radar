@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateVa, payUsdHour, vaKind, isVaRole } from "../src/lib/va.ts";
+import { evaluateVa, payRange, payUsdHour, vaKind, isVaRole } from "../src/lib/va.ts";
 import { parseOnlineJobsPage } from "../src/lib/sources/vaSources.ts";
 import type { RawJob } from "../src/lib/types.ts";
 
@@ -124,4 +124,11 @@ test("an OnlineJobs.ph search page is read into listings", () => {
   assert.equal(c.description, "We run Shopify stores. Join us");
   assert.deepEqual(c.tags, ["Shopify"]);
   assert.deepEqual(parseOnlineJobsPage("<p>Just a moment...</p>"), []);
+});
+
+test("pay ranges keep both ends", () => {
+  assert.deepEqual(payRange("USD 8-15 per hour"), { usd: 11.5, lo: 8, hi: 15 });
+  assert.deepEqual(payRange("$500 / month"), { usd: 3.13, lo: 3.13, hi: 3.13 });
+  assert.equal(payRange("$1,000-12,000 per month")?.usd, 6.25); // too wide: the low end is the honest figure
+  assert.equal(payRange(undefined), undefined);
 });

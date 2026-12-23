@@ -73,7 +73,12 @@ export default function JobSheet({
             <span className="font-bold">{TYPE[j.va?.employment ?? "unknown"] || "Hours not stated"}</span>
             <span className="text-[14px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
           </div>
-          {j.va?.payText && p.known && <p className="-mt-2 text-[14px] text-[var(--label-2)]">The post says: “{j.va.payText}”</p>}
+          {p.known && (
+            <p className="-mt-2 text-[14px] text-[var(--label-2)]">
+              {p.month}
+              {j.va?.payText && <>. The post says: “{j.va.payText}”</>}
+            </p>
+          )}
 
           {gone && (
             <p className="bg-[#f3ebef] p-4 text-[15px]">
