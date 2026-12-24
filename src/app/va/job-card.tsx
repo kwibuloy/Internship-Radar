@@ -90,31 +90,39 @@ export default function JobCard({
   const applied = status === "applied" || status === "interview" || status === "offer";
   const [burst, setBurst] = useState(0);
   const type = TYPE[j.va?.employment ?? "unknown"];
+  // Where it was posted: the company when the board names one, otherwise the site.
+  const from = j.company.startsWith("Employer on") ? site(j.url) : `${j.company}${site(j.url) ? ` on ${site(j.url)}` : ""}`;
+  // Older than two weeks: still listed, but more likely already filled.
+  const postedAt = j.postedAt ?? j.firstSeen;
+  const old = !!postedAt && now - new Date(postedAt).getTime() > 14 * 86400000;
 
   return (
-    <article className="px lift rise flex cursor-pointer flex-col p-5" style={{ animationDelay: `${(index % 12) * 50}ms` }} onClick={onOpen}>
-      <div className="flex flex-wrap items-center gap-2 font-display text-[14px] font-semibold">
-        <span className={`px-2.5 py-0.5 ${kind.tag}`}>{kind.label}</span>
-        {isNew && <span className="bg-[#d8f0df] px-2.5 py-0.5 text-[#2f7048]">New</span>}
-        {gone && <span className="bg-[#eee6ea] px-2.5 py-0.5 text-[#6a4a59]">Might be closed</span>}
-        {j.trusted && <span className="bg-[#eef6f0] px-2.5 py-0.5 text-[#2f7048]">Trusted company</span>}
-      </div>
-      <h3 className="mt-3 text-[19px] font-bold leading-snug">
+    <article className="px lift rise flex cursor-pointer flex-col p-4 sm:p-5" style={{ animationDelay: `${(index % 12) * 50}ms` }} onClick={onOpen}>
+      {(isNew || gone || j.trusted) && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 font-display text-[14px] font-semibold">
+          {isNew && <span className="bg-[#d8f0df] px-2.5 py-0.5 text-[#2f7048]">New</span>}
+          {gone && <span className="bg-[#eee6ea] px-2.5 py-0.5 text-[#6a4a59]">Might be closed</span>}
+          {j.trusted && <span className="bg-[#eef6f0] px-2.5 py-0.5 text-[#2f7048]">Trusted company</span>}
+        </div>
+      )}
+      <h3 className="text-[19px] font-bold leading-snug">
         {/* A real button so keyboards and screen readers can open the job; the click bubbles up to the card. */}
         <button className="w-full text-left">
           <span className="line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span>
         </button>
       </h3>
-      {!j.company.startsWith("Employer on") && <p className="truncate text-[15px] text-[var(--label-2)]">{j.company}</p>}
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Pay first: it's what decides whether she opens the job. */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={`pay text-[16px] ${p.known ? "" : "muted"}`}>{p.text}</span>
-        {p.month && <span className="order-last -mt-1 w-full text-[14px] text-[var(--label-2)]">{p.month}</span>}
         {type && <span className="text-[15px] font-bold">{type}</span>}
-        <span className="text-[13px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
+        {p.month && <span className="w-full text-[14px] text-[var(--label-2)]">{p.month}</span>}
       </div>
+      <p className="mt-2 text-[14px] text-[var(--label-2)]">
+        <span className={old ? "font-semibold text-[var(--orange)]" : ""}>{posted(j.postedAt ?? j.firstSeen, now)}</span>
+        {[from, kind.label].filter(Boolean).map((t) => ` · ${t}`)}
+      </p>
 
-      <div className="mt-auto flex gap-4 pt-5" onClick={(e) => e.stopPropagation()}>
+      <div className="mt-auto flex gap-4 pt-4" onClick={(e) => e.stopPropagation()}>
         {/* Once she applied, the job stays on her list anyway, so Save steps aside instead of looking un-saved. */}
         {!applied && (
           <button
