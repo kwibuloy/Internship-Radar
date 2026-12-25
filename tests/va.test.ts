@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateVa, payRange, payUsdHour, vaKind, isVaRole } from "../src/lib/va.ts";
+import { dropReposts, evaluateVa, payRange, payUsdHour, vaKind, vaLevel, vaShift, isVaRole } from "../src/lib/va.ts";
 import { parseOnlineJobsPage } from "../src/lib/sources/vaSources.ts";
 import type { RawJob } from "../src/lib/types.ts";
 
@@ -131,4 +131,27 @@ test("pay ranges keep both ends", () => {
   assert.deepEqual(payRange("$500 / month"), { usd: 3.13, lo: 3.13, hi: 3.13 });
   assert.equal(payRange("$1,000-12,000 per month")?.usd, 6.25); // too wide: the low end is the honest figure
   assert.equal(payRange(undefined), undefined);
+});
+
+test("beginner and senior posts are told apart", () => {
+  assert.equal(vaLevel("Virtual Assistant", "No experience needed, we will train you."), "beginner");
+  assert.equal(vaLevel("Data Entry Assistant", "Fast typing and a stable internet connection."), "beginner");
+  assert.equal(vaLevel("Senior Executive Assistant", "Training provided."), "senior");
+  assert.equal(vaLevel("Executive Assistant", "At least 5 years of executive assistant experience."), "senior");
+  assert.equal(vaLevel("Admin Assistant", "2 years experience in admin work."), "any");
+});
+
+test("shift is read from the time zone the post names", () => {
+  assert.equal(vaShift("Work 8am-5pm Manila time"), "day");
+  assert.equal(vaShift("Must work US business hours (EST)"), "night");
+  assert.equal(vaShift("Night shift, 9pm to 6am"), "night");
+  assert.equal(vaShift("Flexible hours, any time zone"), "flexible");
+  assert.equal(vaShift("Great team and good pay"), undefined);
+});
+
+test("reposts of the same job show once, the newest copy", () => {
+  const a = { title: "Executive Assistant", description: "Help our CEO with email.", postedAt: "2026-12-01" };
+  const b = { title: "Executive  assistant!", description: "Help our CEO with email.", postedAt: "2026-12-05" };
+  const c = { title: "Executive Assistant", description: "Different company, different job.", postedAt: "2026-12-02" };
+  assert.deepEqual(dropReposts([a, b, c]), [b, c]);
 });

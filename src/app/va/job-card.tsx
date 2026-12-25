@@ -10,7 +10,11 @@ export type VaJob = Pick<Job, "id" | "title" | "company" | "url" | "description"
   redFlags: string[];
   payLo?: number; // both ends of the pay range the post gives, in US$/hour
   payHi?: number;
+  level?: "beginner" | "senior" | "any"; // missing on copies saved before this existed
+  shift?: "day" | "night" | "flexible";
 };
+
+export const SHIFT = { day: "PH daytime", night: "Night shift (US hours)", flexible: "Flexible hours" } as const;
 
 // Each kind of job has its own color, so she can tell them apart at a glance.
 export const KINDS: Record<VaKind, { label: string; tag: string }> = {
@@ -119,7 +123,7 @@ export default function JobCard({
       </div>
       <p className="mt-2 text-[14px] text-[var(--label-2)]">
         <span className={old ? "font-semibold text-[var(--orange)]" : ""}>{posted(j.postedAt ?? j.firstSeen, now)}</span>
-        {[from, kind.label].filter(Boolean).map((t) => ` · ${t}`)}
+        {[j.shift && SHIFT[j.shift], from, kind.label].filter(Boolean).map((t) => ` · ${t}`)}
       </p>
 
       <div className="mt-auto flex gap-4 pt-4" onClick={(e) => e.stopPropagation()}>

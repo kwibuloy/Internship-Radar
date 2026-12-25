@@ -13,7 +13,7 @@ import TalkingDog from "./talking-dog.tsx";
 import JobSheet from "./job-sheet.tsx";
 
 type Tab = "all" | VaKind | "saved";
-type Filter = "part" | "full" | "pay5";
+type Filter = "beginner" | "part" | "full" | "pay5";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
@@ -23,11 +23,15 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "saved", label: "My jobs" },
 ];
 const FILTERS: { id: Filter; label: string }[] = [
+  { id: "beginner", label: "Pwede sa beginner" },
   { id: "part", label: "Part-time" },
   { id: "full", label: "Full-time" },
   { id: "pay5", label: "$5+ an hour" },
 ];
 const PAGE = 24;
+
+// Senior and manager posts sink: she's starting out, so jobs she can get come first.
+const rank = (j: VaJob) => j.score - (j.level === "senior" ? 20 : 0);
 
 function parseKept(json: string): Record<string, VaJob> {
   try {
@@ -139,15 +143,16 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
       if (filters.has("part") && !filters.has("full") && t !== "part-time" && t !== "project") return false;
       if (filters.has("full") && !filters.has("part") && t !== "full-time") return false;
       if (filters.has("pay5") && !((j.va?.payUsdHour ?? 0) >= 5)) return false;
+      if (filters.has("beginner") && j.level !== "beginner") return false;
       if (onlyNew && !isNew(j)) return false;
       if (needle && !`${j.title} ${j.company} ${j.description}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-    return byPay ? [...l].sort((a, b) => (b.va?.payUsdHour ?? -1) - (a.va?.payUsdHour ?? -1)) : [...l].sort((a, b) => b.score - a.score);
+    return byPay ? [...l].sort((a, b) => (b.va?.payUsdHour ?? -1) - (a.va?.payUsdHour ?? -1)) : [...l].sort((a, b) => rank(b) - rank(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, mine, statuses, tab, filters, byPay, q, onlyNew, prevVisit]);
 
-  const best = useMemo(() => jobs.filter((j) => !statuses[j.id]).sort((a, b) => b.score - a.score).slice(0, 3), [jobs, statuses]);
+  const best = useMemo(() => jobs.filter((j) => !statuses[j.id]).sort((a, b) => rank(b) - rank(a)).slice(0, 3), [jobs, statuses]);
   const newCount = useMemo(() => jobs.filter((j) => isNew(j) && !statuses[j.id]).length, [jobs, statuses, prevVisit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Highlight that slides behind the active tab.

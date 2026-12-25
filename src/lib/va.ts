@@ -183,3 +183,40 @@ export function evaluateVa(j: RawJob, now = new Date()): Job | { rejected: strin
     va: { kind, employment: emp, payUsdHour: usd, payText: payText?.trim() },
   };
 }
+
+// Who a post is for. "senior" posts (senior titles, or 3+ years asked) sink in her list; "beginner" ones say they
+// train people or ask for no particular experience.
+const SENIOR_TITLE = /\b(senior|sr\.?|lead|head of|director|manager|supervisor|elite|expert|principal)\b/i;
+const YEARS_RE = /\b(?:at least |minimum (?:of )?)?([1-9]|1\d)\s*\+?\s*(?:years?|yrs?)(?: of)?(?: \w+){0,3} experience/i;
+const BEGINNER_RE = /no (?:prior |previous )?experience|entry[- ]level|beginners? (?:are )?welcome|fresh grad|newbies?|will train|training (?:is |will be )?provided|we(?:'ll| will) train/i;
+export function vaLevel(title: string, description: string): "beginner" | "senior" | "any" {
+  const years = Number(description.match(YEARS_RE)?.[1] ?? 0);
+  if (SENIOR_TITLE.test(title) || years >= 3) return "senior";
+  if (BEGINNER_RE.test(description) || !years) return "beginner";
+  return "any";
+}
+
+// Working hours, from what the post says about time zones. "PST" alone usually means US Pacific on these boards.
+const DAY_RE = /philippine (?:standard )?time|\bph time|manila time|\bpht\b|day ?shift|\baest\b|\baedt\b|australian? (?:business )?hours|sydney time|singapore time|\bsgt\b/i;
+const NIGHT_RE = /night ?shift|graveyard|\bus (?:business )?hours|\b(?:est|edt|pst|pdt|cst|cdt|mst)\b|eastern time|pacific time|central time|us time ?zones?/i;
+const FLEX_RE = /flexible (?:hours|schedule|time)|any time ?zone|your own (?:hours|schedule)|set your own/i;
+export function vaShift(text: string): "day" | "night" | "flexible" | undefined {
+  if (DAY_RE.test(text)) return "day";
+  if (NIGHT_RE.test(text)) return "night";
+  if (FLEX_RE.test(text)) return "flexible";
+  return undefined;
+}
+
+// The same job posted again (same title, same opening text) shows once: the newest copy.
+export function dropReposts<T extends { title: string; description: string; postedAt?: string; firstSeen?: string }>(jobs: T[]): T[] {
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const when = (j: T) => j.postedAt ?? j.firstSeen ?? "";
+  const best = new Map<string, T>();
+  for (const j of jobs) {
+    const key = `${norm(j.title)}|${norm(j.description).slice(0, 200)}`;
+    const had = best.get(key);
+    if (!had || when(j) > when(had)) best.set(key, j);
+  }
+  const keep = new Set(best.values());
+  return jobs.filter((j) => keep.has(j));
+}

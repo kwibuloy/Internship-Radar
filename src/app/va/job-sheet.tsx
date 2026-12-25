@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { StatusKind } from "@/lib/progress.ts";
-import { KINDS, TYPE, pay, posted, site, type VaJob } from "./job-card.tsx";
+import { KINDS, SHIFT, TYPE, pay, posted, site, type VaJob } from "./job-card.tsx";
 
 const STEPS: { s: StatusKind; label: string }[] = [
   { s: "saved", label: "Saved" },
@@ -71,6 +71,8 @@ export default function JobSheet({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className={`pay text-[17px] ${p.known ? "" : "muted"}`}>{p.text}</span>
             <span className="font-bold">{TYPE[j.va?.employment ?? "unknown"] || "Hours not stated"}</span>
+            {j.shift && <span className="font-bold">{SHIFT[j.shift]}</span>}
+            {j.level === "beginner" && <span className="bg-[#d8f0df] px-2 font-display text-[14px] font-semibold text-[#2f7048]">Pwede sa beginner</span>}
             <span className="text-[14px] text-[var(--label-2)]">{posted(j.postedAt ?? j.firstSeen, now)}</span>
           </div>
           {p.known && (
