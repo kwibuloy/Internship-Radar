@@ -20,6 +20,8 @@ export default function JobSheet({
   now,
   onStatus,
   onClose,
+  onPrev,
+  onNext,
 }: {
   j: VaJob;
   status?: StatusKind;
@@ -28,6 +30,8 @@ export default function JobSheet({
   now: number;
   onStatus: (s: StatusKind | null) => void;
   onClose: () => void;
+  onPrev?: () => void; // the jobs before and after this one in her list, so she can go through them without closing
+  onNext?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Listen for the dialog's own close event (Close button, backdrop, Escape, Android back). React's onClose prop
@@ -44,6 +48,11 @@ export default function JobSheet({
     d.addEventListener("close", done);
     return () => d.removeEventListener("close", done);
   }, []);
+  // A different job in the same sheet starts at its top.
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+  }, [j.id]);
   const p = pay(j);
   const kind = KINDS[j.va?.kind ?? "admin"];
   const current = STEPS.findIndex((x) => x.s === status);
@@ -52,6 +61,11 @@ export default function JobSheet({
     <dialog
       ref={ref}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
+      onKeyDown={(e) => {
+        if (e.target instanceof HTMLInputElement) return;
+        if (e.key === "ArrowLeft" && onPrev) onPrev();
+        if (e.key === "ArrowRight" && onNext) onNext();
+      }}
       aria-label={j.title}
       className="garden m-0 mt-auto h-[90dvh] max-h-none w-full max-w-none animate-sheet-up border-t-4 border-[var(--ink)] p-0 text-[var(--label)] backdrop:bg-[#4a1d33]/30 sm:ml-auto sm:mr-0 sm:mt-0 sm:h-dvh sm:w-[480px] sm:border-l-4 sm:border-t-0"
     >
@@ -62,12 +76,24 @@ export default function JobSheet({
             <h2 className="mt-3 line-clamp-4 text-[22px] font-bold leading-tight [overflow-wrap:anywhere] sm:text-[24px] [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:line-clamp-1">{j.title}</h2>
             {!j.company.startsWith("Employer on") && <p className="mt-1 text-[16px] text-[var(--label-2)]">{j.company}</p>}
           </div>
-          <button onClick={() => ref.current?.close()} className="px-btn h-11 shrink-0 px-4 text-[15px]">
-            Close
-          </button>
+          <div className="flex shrink-0 gap-2">
+            {(onPrev || onNext) && (
+              <>
+                <button onClick={onPrev} disabled={!onPrev} aria-label="Previous job" className="px-btn h-11 w-11 text-[18px] disabled:opacity-40">
+                  ‹
+                </button>
+                <button onClick={onNext} disabled={!onNext} aria-label="Next job" className="px-btn h-11 w-11 text-[18px] disabled:opacity-40">
+                  ›
+                </button>
+              </>
+            )}
+            <button onClick={() => ref.current?.close()} className="px-btn h-11 px-4 text-[15px]">
+              Close
+            </button>
+          </div>
         </header>
 
-        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 text-[16px] leading-relaxed">
+        <div ref={body} className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 text-[16px] leading-relaxed">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className={`pay text-[17px] ${p.known ? "" : "muted"}`}>{p.text}</span>
             <span className="font-bold">{TYPE[j.va?.employment ?? "unknown"] || "Hours not stated"}</span>

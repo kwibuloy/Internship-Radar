@@ -170,6 +170,13 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
     return () => ro.disconnect();
   }, [tab, counts]);
 
+  // Where the open job sits in the list she's looking at, for Next and Previous. Going past the shown cards shows more.
+  const at = openJob ? list.findIndex((j) => j.id === openJob.id) : -1;
+  const step = (i: number) => {
+    if (i >= shown) setShown(shown + PAGE);
+    setOpenJob(list[i]);
+  };
+
   // Deep in the list, a new tab or filter starts again from its first job instead of leaving her halfway down.
   const toListTop = () => {
     const el = document.getElementById("jobs");
@@ -400,7 +407,19 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
         </footer>
       </main>
 
-      {openJob && <JobSheet key={openJob.id} j={openJob} status={statuses[openJob.id]?.s} gone={gone(openJob)} closed={closed.has(openJob.id)} now={now} onStatus={(s) => mark(openJob, s)} onClose={() => setOpenJob(null)} />}
+      {openJob && (
+        <JobSheet
+          j={openJob}
+          status={statuses[openJob.id]?.s}
+          gone={gone(openJob)}
+          closed={closed.has(openJob.id)}
+          now={now}
+          onStatus={(s) => mark(openJob, s)}
+          onClose={() => setOpenJob(null)}
+          onPrev={at > 0 ? () => setOpenJob(list[at - 1]) : undefined}
+          onNext={at >= 0 && at < list.length - 1 ? () => step(at + 1) : undefined}
+        />
+      )}
 
       {undo && (
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
