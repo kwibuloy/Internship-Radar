@@ -186,7 +186,7 @@ export function evaluateVa(j: RawJob, now = new Date()): Job | { rejected: strin
 
 // Who a post is for. "senior" posts (senior titles, or 3+ years asked) sink in her list; "beginner" ones say they
 // train people or ask for no particular experience.
-const SENIOR_TITLE = /\b(senior|sr\.?|lead|head of|director|manager|supervisor|elite|expert|principal)\b/i;
+const SENIOR_TITLE = /\b(senior|sr\.?|lead|head of|director|manager|supervisor|elite|expert|principal|experienced|seasoned)\b/i;
 const YEARS_RE = /\b(?:at least |minimum (?:of )?)?([1-9]|1\d)\s*\+?\s*(?:years?|yrs?)(?: of)?(?: \w+){0,3} experience/i;
 const BEGINNER_RE = /no (?:prior |previous )?experience|entry[- ]level|beginners? (?:are )?welcome|fresh grad|newbies?|will train|training (?:is |will be )?provided|we(?:'ll| will) train/i;
 export function vaLevel(title: string, description: string): "beginner" | "senior" | "any" {

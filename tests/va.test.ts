@@ -137,6 +137,7 @@ test("beginner and senior posts are told apart", () => {
   assert.equal(vaLevel("Virtual Assistant", "No experience needed, we will train you."), "beginner");
   assert.equal(vaLevel("Data Entry Assistant", "Fast typing and a stable internet connection."), "beginner");
   assert.equal(vaLevel("Senior Executive Assistant", "Training provided."), "senior");
+  assert.equal(vaLevel("Experienced Executive Assistant", "Help our team."), "senior");
   assert.equal(vaLevel("Executive Assistant", "At least 5 years of executive assistant experience."), "senior");
   assert.equal(vaLevel("Admin Assistant", "2 years experience in admin work."), "any");
 });
