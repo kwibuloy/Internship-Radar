@@ -13,7 +13,8 @@ import TalkingDog from "./talking-dog.tsx";
 import JobSheet from "./job-sheet.tsx";
 
 type Tab = "all" | VaKind | "saved";
-type Filter = "beginner" | "part" | "full" | "pay5";
+type Filter = "beginner" | "part" | "full" | "pay5" | "day" | "unapplied";
+type Sort = "best" | "pay" | "new";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
@@ -27,6 +28,15 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "part", label: "Part-time" },
   { id: "full", label: "Full-time" },
   { id: "pay5", label: "$5+ an hour" },
+];
+// Extra filters for when she's going through a lot of jobs. Hidden behind one chip so the first view stays simple.
+const MORE: { id: Filter; label: string }[] = [
+  { id: "day", label: "PH daytime" },
+  { id: "unapplied", label: "Hide ones I applied to" },
+];
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "new", label: "Newest first" },
+  { id: "pay", label: "Highest pay first" },
 ];
 const PAGE = 24;
 
@@ -48,7 +58,8 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
   const now = useNow(generatedAt ? new Date(generatedAt).getTime() : 0);
   const [tab, setTab] = useState<Tab>("all");
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
-  const [byPay, setByPay] = useState(false);
+  const [sort, setSort] = useState<Sort>("best");
+  const [more, setMore] = useState(false);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [openJob, setOpenJob] = useState<VaJob | null>(null);
@@ -91,7 +102,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
   const isNew = (j: VaJob) => !!prevVisit && !!j.firstSeen && j.firstSeen > prevVisit;
 
   // Back to the first page whenever what she's looking at changes.
-  const viewKey = `${tab}|${[...filters].join()}|${byPay}|${q}|${onlyNew}`;
+  const viewKey = `${tab}|${[...filters].join()}|${sort}|${q}|${onlyNew}`;
   const [lastKey, setLastKey] = useState(viewKey);
   if (lastKey !== viewKey) {
     setLastKey(viewKey);
@@ -144,13 +155,18 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
       if (filters.has("full") && !filters.has("part") && t !== "full-time") return false;
       if (filters.has("pay5") && !((j.va?.payUsdHour ?? 0) >= 5)) return false;
       if (filters.has("beginner") && j.level !== "beginner") return false;
+      if (filters.has("day") && j.shift !== "day" && j.shift !== "flexible") return false;
+      if (filters.has("unapplied") && st && st !== "saved") return false;
       if (onlyNew && !isNew(j)) return false;
       if (needle && !`${j.title} ${j.company} ${j.description}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-    return byPay ? [...l].sort((a, b) => (b.va?.payUsdHour ?? -1) - (a.va?.payUsdHour ?? -1)) : [...l].sort((a, b) => rank(b) - rank(a));
+    const when = (j: VaJob) => j.postedAt ?? j.firstSeen ?? "";
+    if (sort === "pay") return [...l].sort((a, b) => (b.va?.payUsdHour ?? -1) - (a.va?.payUsdHour ?? -1));
+    if (sort === "new") return [...l].sort((a, b) => when(b).localeCompare(when(a)));
+    return [...l].sort((a, b) => rank(b) - rank(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, mine, statuses, tab, filters, byPay, q, onlyNew, prevVisit]);
+  }, [jobs, mine, statuses, tab, filters, sort, q, onlyNew, prevVisit]);
 
   const best = useMemo(() => jobs.filter((j) => !statuses[j.id]).sort((a, b) => rank(b) - rank(a)).slice(0, 3), [jobs, statuses]);
   const newCount = useMemo(() => jobs.filter((j) => isNew(j) && !statuses[j.id]).length, [jobs, statuses, prevVisit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,13 +200,35 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
   };
   const clearAll = () => {
     setFilters(new Set());
-    setByPay(false);
+    setSort("best");
     setOnlyNew(false);
     setQ("");
   };
   const goTo = (t: Tab) => {
     setTab(t);
     document.getElementById("jobs")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const extraOn = sort !== "best" || MORE.some((f) => filters.has(f.id));
+  // A plain function, not a component, so the buttons aren't rebuilt on every tap (that would drop keyboard focus).
+  const filterChip = (f: { id: Filter; label: string }) => {
+    const on = filters.has(f.id);
+    return (
+      <button
+        key={f.id}
+        aria-pressed={on}
+        onClick={() => {
+          const next = new Set(filters);
+          if (on) next.delete(f.id);
+          else next.add(f.id);
+          setFilters(next);
+          toListTop();
+        }}
+        className="px-chip h-11 shrink-0 px-3 text-[15px]"
+      >
+        {f.label}
+      </button>
+    );
   };
 
   return (
@@ -304,34 +342,9 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
         </div>
         {tab !== "saved" && (
           <div className="no-scrollbar -mx-5 flex items-center gap-3 overflow-x-auto px-5 py-1">
-            {FILTERS.map((f) => {
-              const on = filters.has(f.id);
-              return (
-                <button
-                  key={f.id}
-                  aria-pressed={on}
-                  onClick={() => {
-                    const next = new Set(filters);
-                    if (on) next.delete(f.id);
-                    else next.add(f.id);
-                    setFilters(next);
-                    toListTop();
-                  }}
-                  className="px-chip h-11 shrink-0 px-3 text-[15px]"
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-            <button
-              aria-pressed={byPay}
-              onClick={() => {
-                setByPay(!byPay);
-                toListTop();
-              }}
-              className="px-chip h-11 shrink-0 px-3 text-[15px]"
-            >
-              Highest pay first
+            {FILTERS.map(filterChip)}
+            <button aria-expanded={more} aria-pressed={more || extraOn} onClick={() => setMore(!more)} className="px-chip h-11 shrink-0 px-3 text-[15px]">
+              More filters{extraOn ? " •" : ""}
             </button>
             {onlyNew && (
               <button aria-pressed onClick={() => setOnlyNew(false)} className="px-chip h-11 shrink-0 px-3 text-[15px]">
@@ -343,6 +356,24 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
                 “{q}” ×
               </button>
             )}
+          </div>
+        )}
+        {tab !== "saved" && more && (
+          <div className="no-scrollbar -mx-5 flex items-center gap-3 overflow-x-auto px-5 py-1">
+            {SORTS.map((o) => (
+              <button
+                key={o.id}
+                aria-pressed={sort === o.id}
+                onClick={() => {
+                  setSort(sort === o.id ? "best" : o.id);
+                  toListTop();
+                }}
+                className="px-chip h-11 shrink-0 px-3 text-[15px]"
+              >
+                {o.label}
+              </button>
+            ))}
+            {MORE.map(filterChip)}
           </div>
         )}
 
