@@ -40,6 +40,9 @@ const SORTS: { id: Sort; label: string }[] = [
 ];
 const PAGE = 24;
 
+// Lowercase with punctuation as spaces, so "part time" also finds "Part-time".
+const plain = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}$₱]+/gu, " ")} `;
+
 // Senior and manager posts sink: she's starting out, so jobs she can get come first.
 const rank = (j: VaJob) => j.score - (j.level === "senior" ? 20 : 0);
 
@@ -132,19 +135,31 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
     return () => clearTimeout(t);
   }, [undo]);
 
-  const counts = useMemo(() => {
+  // Search matches every word somewhere in the job, in any order ("data entry part time" finds "Part-time Data Entry").
+  const words = useMemo(() => plain(q).split(" ").filter(Boolean), [q]);
+  const found = (j: VaJob) => {
+    if (!words.length) return true;
+    const hay = plain(`${j.title} ${j.company} ${j.description}`);
+    return words.every((w) => hay.includes(w));
+  };
+
+  // Tab counts follow the search, so she can see which tab has matches.
+  const { counts, total } = useMemo(() => {
     const c: Record<Tab, number> = { all: 0, tech: 0, admin: 0, marketing: 0, saved: mine.length };
+    let total = 0;
     for (const j of jobs) {
       const st = statuses[j.id]?.s;
       if (st === "hidden") continue;
+      total++;
+      if (!found(j)) continue;
       c.all++;
       c[j.va?.kind ?? "admin"]++;
     }
-    return c;
-  }, [jobs, statuses, mine]);
+    return { counts: c, total };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, statuses, mine, words]);
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     const l = (tab === "saved" ? mine : jobs).filter((j) => {
       if (tab === "saved") return true;
       const st = statuses[j.id]?.s;
@@ -158,7 +173,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
       if (filters.has("day") && j.shift !== "day" && j.shift !== "flexible") return false;
       if (filters.has("unapplied") && st && st !== "saved") return false;
       if (onlyNew && !isNew(j)) return false;
-      if (needle && !`${j.title} ${j.company} ${j.description}`.toLowerCase().includes(needle)) return false;
+      if (!found(j)) return false;
       return true;
     });
     const when = (j: VaJob) => j.postedAt ?? j.firstSeen ?? "";
@@ -166,7 +181,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
     if (sort === "new") return [...l].sort((a, b) => when(b).localeCompare(when(a)));
     return [...l].sort((a, b) => rank(b) - rank(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, mine, statuses, tab, filters, sort, q, onlyNew, prevVisit]);
+  }, [jobs, mine, statuses, tab, filters, sort, words, onlyNew, prevVisit]);
 
   const best = useMemo(() => jobs.filter((j) => !statuses[j.id]).sort((a, b) => rank(b) - rank(a)).slice(0, 3), [jobs, statuses]);
   const newCount = useMemo(() => jobs.filter((j) => isNew(j) && !statuses[j.id]).length, [jobs, statuses, prevVisit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -263,7 +278,7 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
         }
         counter={
           <>
-            {jobs.length ? `${counts.all.toLocaleString()} jobs ang naghihintay sayo` : "Balik ka maya-maya ha"}
+            {jobs.length ? `${total.toLocaleString()} jobs ang naghihintay sayo` : "Balik ka maya-maya ha"}
           </>
         }
       />
@@ -387,7 +402,9 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
                 ? "I can’t load the jobs right now. Try again in a few minutes."
                 : tab === "saved"
                   ? "Tap Save on any job you like and it’ll wait for you here."
-                  : "Nothing matches that yet."}
+                  : words.length
+                    ? "Wala pa akong nakita. Try mo “data entry”, “admin” or “customer service”."
+                    : "Nothing matches that yet."}
             </p>
             <button
               onClick={() => {
@@ -402,6 +419,11 @@ export default function Garden({ jobs: listed, generatedAt }: { jobs: VaJob[]; g
           </div>
         ) : (
           <>
+            {words.length > 0 && tab !== "saved" && (
+              <p className="mt-4 font-display text-[16px] font-semibold" role="status">
+                {list.length.toLocaleString()} {list.length === 1 ? "job" : "jobs"} for “{q.trim()}”
+              </p>
+            )}
             <div className="mt-5 grid grid-cols-1 gap-6 min-[700px]:grid-cols-2">
               {list.slice(0, shown).map((j, i) => (
                 <JobCard key={j.id} j={j} index={i} status={statuses[j.id]?.s} isNew={isNew(j) && !gone(j)} gone={gone(j)} now={now} onOpen={() => setOpenJob(j)} onStatus={(s) => mark(j, s)} />
